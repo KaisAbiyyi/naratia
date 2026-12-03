@@ -3,7 +3,7 @@
 > Isi file ini identik di `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, dan `.github/copilot-instructions.md`. Kalau mengubah satu, ubah semuanya dalam commit yang sama.
 > Jangan pernah menambahkan trailer `Co-Authored-By` (atau atribusi sejenis) di commit maupun PR.
 >
-> **Reviewer independen (keputusan owner, 26 November 2026):** Claude Sonnet 5.5 (effort High), menggantikan Antigravity · Gemini 4 Hydrogen (xhigh). Review dilakukan remote dan read-only; merge hanya setelah owner setuju untuk PR dan SHA yang direview. Sumber: halaman Notion "Projects".
+> **Reviewer independen (berbasis kapabilitas, keputusan owner 4 Desember 2026):** model atau agent apa pun yang kapabilitas reviewnya setara atau di atas Claude Sonnet 5.5 (effort High) boleh mereview, apa pun vendor, nama, versi, label effort atau surface-nya; nama model hanya contoh, bukan allow-list. Model di bawah kelas Sonnet (Haiku, Flash, mini, lite) tidak boleh menjadi reviewer independen. Review dihitung hanya dengan receipt lengkap: identitas model persis, exact head SHA, hasil checklist, temuan P0/P1/P2, dan reviewer tidak menulis commit di PR. Aturan lengkap: halaman Notion "Projects", bagian "ATURAN REVIEWER — BERBASIS KAPABILITAS". Riwayat: 26 November 2026 Claude Sonnet 5.5 (effort High) menggantikan Antigravity · Gemini 4 Hydrogen (xhigh). Review dilakukan remote dan read-only; merge hanya setelah owner setuju untuk PR dan SHA yang direview. Sumber: halaman Notion "Projects".
 
 Naratia adalah game menulis cerita bersama yang dibuat sebagai gamifikasi besar. Proyek pribadi pemilik untuk membangun rutinitas menulis. Branch `v2` adalah rebuild dengan SvelteKit. `main` berisi versi lama Next.js dan tidak dipakai lagi.
 
