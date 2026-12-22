@@ -12,7 +12,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 	const { data, error: dbError } = await locals
 		.supabase!.from('chapters')
-		.select('paragraphs(id, idx, body, process_json, created_at, author_id, profiles(username))')
+		.select(
+			'paragraphs(id, idx, body, process_json, created_at, author_id, profiles!paragraphs_author_id_profiles_id_fk(username))'
+		)
 		.eq('story_id', story.id)
 		.eq('number', chapter)
 		.order('idx', { referencedTable: 'paragraphs' })
