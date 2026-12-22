@@ -13,7 +13,9 @@ type Locals = App.Locals;
 async function loadChapter(locals: Locals, storyId: string, chapter: number, now: Date) {
 	const { data, error: dbError } = await locals
 		.supabase!.from('chapters')
-		.select('paragraphs(id, idx, body, process_json, created_at, author_id, profiles(username))')
+		.select(
+			'paragraphs(id, idx, body, process_json, created_at, author_id, profiles!paragraphs_author_id_profiles_id_fk(username))'
+		)
 		.eq('story_id', storyId)
 		.eq('number', chapter)
 		.order('idx', { referencedTable: 'paragraphs' })
