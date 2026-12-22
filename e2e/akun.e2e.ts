@@ -1,18 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const hasLogin = Boolean(
-	process.env.PUBLIC_SUPABASE_URL &&
-	process.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
-	process.env.DEV_TEST_PASSWORD
-);
-
-/** Masuk lewat tombol akun uji di panel /dev (sama seperti yang dilakukan pemilik). */
-async function loginAs(page: Page, username: string) {
-	await page.goto('/dev?tab=akun');
-	await page.getByRole('button', { name: new RegExp(`^${username}`) }).click();
-	await expect(page).toHaveURL('/');
-	await expect(page.getByRole('button', { name: new RegExp(`^Profil ${username}`) })).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { hasLogin, loginAs } from './masuk';
 
 test.describe('Halaman masuk dan akses tamu', () => {
 	test('halaman masuk menampilkan form email dan catatan lisensi', async ({ page }) => {
@@ -88,24 +75,5 @@ test.describe('Akun uji (butuh DEV_TEST_PASSWORD)', () => {
 		await expect(sheet).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(sheet).toBeHidden();
-	});
-
-	test('reset data contoh hanya aktif untuk akun uji dan mengembalikan tiga cerita', async ({
-		page
-	}, testInfo) => {
-		// Satu proyek saja yang mereset, supaya dua browser tidak saling menimpa data.
-		test.skip(testInfo.project.name !== 'desktop', 'Hanya dijalankan di proyek desktop.');
-		await page.goto('/dev?tab=akun');
-		await expect(page.getByRole('button', { name: 'Reset data contoh' })).toBeDisabled();
-
-		await loginAs(page, 'kamu_uji');
-		await page.goto('/dev?tab=akun');
-		await page.getByRole('button', { name: 'Reset data contoh' }).click();
-		await expect(page.getByRole('status').filter({ hasText: 'sudah direset' })).toBeVisible();
-
-		await page.goto('/');
-		await expect(page.getByRole('button', { name: /Mercusuar Pulau Garam/ })).toBeVisible();
-		await expect(page.getByRole('button', { name: /Pasar Malam Terakhir/ })).toBeVisible();
-		await expect(page.getByRole('button', { name: /Kota yang Lupa Hujan/ })).toBeVisible();
 	});
 });

@@ -12,7 +12,7 @@ test.describe('Panel /dev', () => {
 		await expect(page.getByText('1 dari 13 WP selesai.')).toBeVisible();
 		await expect(page.getByText('WP-01 · Fondasi SvelteKit & deploy')).toBeVisible();
 		await expect(page.getByText('WP-02 · Supabase, auth, skema inti & data contoh')).toBeVisible();
-		await expect(page.getByText('WP-03 · Baca & tulis cerita (solo)')).toBeVisible();
+		await expect(page.getByText('WP-04 · Ronde, suara & penutupan ronde')).toBeVisible();
 	});
 
 	test('tab bisa dibuka lewat tautan dan keyboard, dan URL ikut berubah', async ({ page }) => {

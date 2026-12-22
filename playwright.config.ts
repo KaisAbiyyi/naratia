@@ -15,9 +15,17 @@ export default defineConfig({
 	reporter: process.env.CI ? [['github'], ['list']] : 'list',
 	use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
 	projects: [
-		{ name: 'hp', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } },
+		// "siap" berjalan sebelum hp/desktop, "bersih" sesudah keduanya selesai.
+		{ name: 'siap', testMatch: '**/*.setup.ts', teardown: 'bersih' },
+		{ name: 'bersih', testMatch: '**/*.teardown.ts' },
+		{
+			name: 'hp',
+			dependencies: ['siap'],
+			use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
+		},
 		{
 			name: 'desktop',
+			dependencies: ['siap'],
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
 		}
 	],

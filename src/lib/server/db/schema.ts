@@ -78,6 +78,8 @@ export const stories = pgTable(
 	},
 	(t) => [
 		uniqueIndex('stories_slug_key').on(t.slug),
+		// "Ceritaku" di profil.
+		index('stories_creator_updated_idx').on(t.createdBy, t.updatedAt.desc().nullsFirst()),
 		index('stories_status_updated_idx').on(t.status, t.updatedAt.desc()),
 		// Beranda: semua status, terbaru dulu. Urutan null harus sama dengan `updated_at DESC` di query.
 		index('stories_updated_idx').on(t.updatedAt.desc().nullsFirst()),

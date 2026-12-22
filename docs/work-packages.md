@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|---|
 | 01 | Fondasi SvelteKit & deploy | M0 | Single | Cloud + Pemilik | – | Selesai |
 | 02 | Supabase, auth, skema inti & data contoh | M0 | Single kuat | Cloud + Pemilik | 01 | Review |
-| 03 | Baca & tulis cerita (solo) | M1 | Orkestrasi | Cloud | 02 | Backlog |
+| 03 | Baca & tulis cerita (solo) | M1 | Orkestrasi | Cloud | 02 | Review |
 | 04 | Ronde, suara & penutupan ronde | M1 | Orkestrasi | Cloud | 03 | Backlog |
 | 05 | Pemegang estafet, bab & cerita tidur | M1 | Single | Cloud | 04 | Backlog |
 | 06 | Gerbang membaca & kartu kutipan | M2 | Single | Cloud | 04 | Backlog |
