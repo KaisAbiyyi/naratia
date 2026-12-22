@@ -13,7 +13,7 @@ declare global {
 		interface Locals {
 			/** `null` kalau env Supabase belum diisi. */
 			supabase: Supabase | null;
-			/** Pengguna yang sudah diverifikasi lewat JWT, atau `null` kalau belum masuk. */
+			/** Pengguna terverifikasi (JWT), atau `null` kalau belum masuk atau profilnya gagal dibaca. */
 			viewer: Viewer | null;
 		}
 		// interface Error {}

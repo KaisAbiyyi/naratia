@@ -8,7 +8,7 @@ const HOME_LIMIT = 30;
 export const load: PageServerLoad = async ({ locals }) => {
 	let feed: HomeFeed | null = null;
 	if (locals.supabase) {
-		// Satu query ke view home_stories (index stories_status_updated_idx), tidak tumbuh dengan isi cerita.
+		// Satu query ke view home_stories (index stories_updated_idx), tidak tumbuh dengan isi cerita.
 		const { data, error } = await locals.supabase
 			.from('home_stories')
 			.select('*')

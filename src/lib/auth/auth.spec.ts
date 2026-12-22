@@ -44,6 +44,9 @@ describe('navigasi login', () => {
 		expect(safeNext('https://jahat.example')).toBe('/');
 		expect(safeNext('//jahat.example')).toBe('/');
 		expect(safeNext('/\\jahat.example')).toBe('/');
+		expect(safeNext('/\t/jahat.example')).toBe('/');
+		expect(safeNext('/\n/jahat.example')).toBe('/');
+		expect(safeNext('/\t\\jahat.example')).toBe('/');
 		expect(safeNext(null)).toBe('/');
 	});
 });

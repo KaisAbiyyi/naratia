@@ -79,6 +79,8 @@ export const stories = pgTable(
 	(t) => [
 		uniqueIndex('stories_slug_key').on(t.slug),
 		index('stories_status_updated_idx').on(t.status, t.updatedAt.desc()),
+		// Beranda: semua status, terbaru dulu. Urutan null harus sama dengan `updated_at DESC` di query.
+		index('stories_updated_idx').on(t.updatedAt.desc().nullsFirst()),
 		check('stories_mode_check', sql`${t.mode} in ('solo', 'collab')`),
 		check('stories_status_check', sql`${t.status} in ('active', 'sleeping', 'ended')`),
 		check('stories_chapter_size_check', sql`${t.chapterSize} between 3 and 100`),

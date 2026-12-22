@@ -12,11 +12,12 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const { data, error } = await locals.supabase.auth.exchangeCodeForSession(code);
 	if (error || !data.user) redirect(303, '/masuk?galat=tautan');
 
-	const { data: profile } = await locals.supabase
+	const { data: profile, error: profileError } = await locals.supabase
 		.from('profiles')
 		.select('username')
 		.eq('id', data.user.id)
 		.maybeSingle();
 
-	redirect(303, profile ? next : `/mulai?next=${encodeURIComponent(next)}`);
+	// Onboarding hanya kalau profil memang tidak ada. Kalau query gagal, hooks akan memeriksa lagi.
+	redirect(303, profile || profileError ? next : `/mulai?next=${encodeURIComponent(next)}`);
 };

@@ -17,7 +17,8 @@ export function createRequestClient(cookies: Cookies): Supabase | null {
 			getAll: () => cookies.getAll(),
 			setAll: (toSet) => {
 				for (const { name, value, options } of toSet) {
-					cookies.set(name, value, { ...options, path: '/' });
+					// httpOnly: sesi hanya dipakai server, tidak ada kode klien yang membacanya.
+					cookies.set(name, value, { ...options, path: '/', httpOnly: true });
 				}
 			}
 		}

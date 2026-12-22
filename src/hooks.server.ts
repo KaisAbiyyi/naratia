@@ -13,18 +13,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const { data } = await supabase.auth.getClaims();
 		const claims = data?.claims;
 		if (claims?.sub) {
-			const { data: profile } = await supabase
+			const { data: profile, error: profileError } = await supabase
 				.from('profiles')
 				.select('username')
 				.eq('id', claims.sub)
 				.maybeSingle();
-			const appMeta = (claims.app_metadata ?? {}) as { test_account?: boolean };
-			event.locals.viewer = {
-				id: claims.sub,
-				email: typeof claims.email === 'string' ? claims.email : null,
-				username: profile?.username ?? null,
-				isTestAccount: appMeta.test_account === true
-			};
+			// Query gagal bukan berarti belum punya profil. Untuk request ini perlakukan sebagai tamu,
+			// supaya pengguna tidak diarahkan ke /mulai dan menimpa namanya.
+			if (profileError) {
+				console.error('Gagal membaca profil:', profileError.message);
+			} else {
+				const appMeta = (claims.app_metadata ?? {}) as { test_account?: boolean };
+				event.locals.viewer = {
+					id: claims.sub,
+					email: typeof claims.email === 'string' ? claims.email : null,
+					username: profile?.username ?? null,
+					isTestAccount: appMeta.test_account === true
+				};
+			}
 		}
 	}
 

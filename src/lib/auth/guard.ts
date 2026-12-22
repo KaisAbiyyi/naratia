@@ -19,7 +19,14 @@ export function needsOnboarding(
  * `next` tidak bisa dipakai untuk mengalihkan ke situs lain (open redirect).
  */
 export function safeNext(next: string | null | undefined, fallback = '/'): string {
-	if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
+	// Karakter kontrol ditolak: parser URL membuang tab/newline, jadi "/\t/x" terbaca sebagai "//x".
+	if (
+		!next ||
+		!next.startsWith('/') ||
+		next.startsWith('//') ||
+		next.startsWith('/\\') ||
+		/\p{Cc}/u.test(next)
+	) {
 		return fallback;
 	}
 	return next;
