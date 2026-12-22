@@ -232,3 +232,66 @@ export const votes = pgTable(
 		})
 	]
 ).enableRLS();
+
+// --- WP-06 · Gerbang membaca & kartu kutipan ---------------------------------
+// Penghitung baca per cerita dan "jam baca" ada di skema `private` (migrasi reads_cards).
+
+/** Hanya pemiliknya yang bisa membaca barisnya. Tulis hanya lewat fungsi. */
+const readableByOwner = (table: string) =>
+	pgPolicy(`${table}_select_own`, {
+		for: 'select',
+		to: authenticatedRole,
+		using: sql`"user_id" = (select auth.uid())`
+	});
+
+export const reads = pgTable(
+	'reads',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		/** Salinan paragraphs.story_id, dipakai penghitung baca per cerita. */
+		storyId: uuid('story_id').notNull(),
+		/** 0 untuk paragraf tulisan sendiri (ditandai otomatis). */
+		dwellMs: integer('dwell_ms').notNull(),
+		readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ name: 'reads_pkey', columns: [t.userId, t.paragraphId] }),
+		index('reads_paragraph_idx').on(t.paragraphId, t.userId),
+		check('reads_dwell_range', sql`${t.dwellMs} between 0 and 3600000`),
+		readableByOwner('reads')
+	]
+).enableRLS();
+
+export const cards = pgTable(
+	'cards',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		/** Offset dalam satuan UTF-16 (sama dengan indeks string JavaScript), [start, end). */
+		startOffset: integer('start_offset').notNull(),
+		endOffset: integer('end_offset').notNull(),
+		/** Diambil server dari isi paragraf, tidak pernah dari klien. */
+		snapshot: text('snapshot').notNull(),
+		value: integer('value').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('cards_user_range_key').on(t.userId, t.paragraphId, t.startOffset, t.endOffset),
+		index('cards_user_created_idx').on(t.userId, t.createdAt),
+		index('cards_paragraph_user_idx').on(t.paragraphId, t.userId),
+		check('cards_offsets_check', sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`),
+		check('cards_snapshot_length', sql`char_length(${t.snapshot}) between 1 and 1000`),
+		check('cards_value_check', sql`${t.value} >= 1`),
+		readableByOwner('cards')
+	]
+).enableRLS();
