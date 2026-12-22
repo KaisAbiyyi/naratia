@@ -12,7 +12,7 @@ test.describe('Panel /dev', () => {
 		await expect(page.getByText('1 dari 13 WP selesai.')).toBeVisible();
 		await expect(page.getByText('WP-01 · Fondasi SvelteKit & deploy')).toBeVisible();
 		await expect(page.getByText('WP-02 · Supabase, auth, skema inti & data contoh')).toBeVisible();
-		await expect(page.getByText('WP-04 · Ronde, suara & penutupan ronde')).toBeVisible();
+		await expect(page.getByText('WP-05 · Pemegang estafet, bab & cerita tidur')).toBeVisible();
 	});
 
 	test('tab bisa dibuka lewat tautan dan keyboard, dan URL ikut berubah', async ({ page }) => {
@@ -27,11 +27,8 @@ test.describe('Panel /dev', () => {
 
 		await page.getByRole('tab', { name: 'Komponen' }).focus();
 		await page.keyboard.press('ArrowLeft');
-		await expect(page.getByRole('tab', { name: 'Akun uji' })).toHaveAttribute(
-			'aria-selected',
-			'true'
-		);
-		await expect(page).toHaveURL(/tab=akun/);
+		await expect(page.getByRole('tab', { name: 'Ronde' })).toHaveAttribute('aria-selected', 'true');
+		await expect(page).toHaveURL(/tab=ronde/);
 		await page.keyboard.press('Home');
 		await expect(page.getByRole('tab', { name: /Peta WP/ })).toHaveAttribute(
 			'aria-selected',

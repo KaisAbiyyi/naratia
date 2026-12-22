@@ -104,14 +104,31 @@ export type Database = {
 					id: string;
 					number: number;
 					opens_at: string;
+					pick_until: string | null;
 					preset: string;
 					status: string;
 					story_id: string;
+					vote_extended: boolean;
 					winner_candidate_id: string | null;
 				};
 				Insert: never;
 				Update: never;
-				Relationships: Rel[];
+				Relationships: [
+					{
+						foreignKeyName: 'rounds_holder_id_profiles_id_fk';
+						columns: ['holder_id'];
+						isOneToOne: false;
+						referencedRelation: 'profiles';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'rounds_story_id_stories_id_fk';
+						columns: ['story_id'];
+						isOneToOne: false;
+						referencedRelation: 'stories';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			stories: {
 				Row: {
@@ -167,10 +184,12 @@ export type Database = {
 					paragraph_idx: number;
 				}[];
 			};
+			cast_vote: { Args: { p_candidate_id: string; p_round_id: string }; Returns: undefined };
 			claim_username: {
 				Args: { p_username: string };
 				Returns: { created_at: string; id: string; username: string };
 			};
+			close_round: { Args: { p_round_id: string }; Returns: string };
 			create_story: {
 				Args: {
 					p_body: string;
@@ -182,7 +201,30 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			dev_add_test_candidate: { Args: { p_story_id: string }; Returns: string };
+			dev_advance_time: { Args: { p_story_id: string }; Returns: string };
+			dev_close_round: { Args: { p_story_id: string }; Returns: string };
 			dev_reset_sample: { Args: never; Returns: undefined };
+			get_round_results: {
+				Args: { p_round_id: string };
+				Returns: {
+					author_id: string;
+					author_username: string;
+					body: string;
+					candidate_id: string;
+					created_at: string;
+					is_winner: boolean;
+					process_json: Json;
+					status: string;
+					vote_count: number;
+				}[];
+			};
+			my_candidate_ids: { Args: { p_round_id: string }; Returns: string[] };
+			pick_winner: { Args: { p_candidate_id: string; p_round_id: string }; Returns: undefined };
+			submit_candidate: {
+				Args: { p_body: string; p_process: Json; p_round_id: string };
+				Returns: string;
+			};
 		};
 		Enums: { [_ in never]: never };
 		CompositeTypes: { [_ in never]: never };

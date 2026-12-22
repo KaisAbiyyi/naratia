@@ -1,0 +1,253 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import type { RoundTab } from '#lib/server/round.ts';
+	import Button from './Button.svelte';
+	import Icon from './Icon.svelte';
+	import Pill from './Pill.svelte';
+	import RoundResult from './RoundResult.svelte';
+
+	interface Props {
+		slug: string;
+		/** Nomor paragraf yang sedang diperebutkan. */
+		next: number;
+		status: string;
+		signedIn: boolean;
+		round: RoundTab;
+		error?: string | null;
+	}
+
+	let { slug, next, status, signedIn, round, error = null }: Props = $props();
+
+	const current = $derived(round.current);
+	const base = $derived(resolve('/cerita/[slug]', { slug }));
+	const writeHref = $derived(resolve('/cerita/[slug]/tulis', { slug }));
+	const loginHref = $derived(
+		`${resolve('/masuk')}?next=${encodeURIComponent(`${base}?tab=ronde`)}`
+	);
+	const picking = $derived(Boolean(current?.waitingPick && current.isHolder));
+	const canVote = $derived(Boolean(signedIn && current && !current.waitingPick && !current.myVote));
+
+	let busy = $state<string | null>(null);
+</script>
+
+{#if round.failed}
+	<p class="note-box bad" role="alert">
+		Sebagian isi ronde belum bisa dimuat. Muat ulang halaman ini.
+	</p>
+{/if}
+
+{#if current}
+	<section class="info" aria-label="Ronde {current.number}">
+		<div class="row">
+			<h2>Ronde {current.number}</h2>
+			<span class="muted">menulis ¶{next}</span>
+			<span class="due">
+				{current.waitingPick ? 'waktu habis' : `ditutup ${current.timeLeft}`}
+			</span>
+		</div>
+		<p>
+			{#if current.holder}
+				Pemegang estafet: <b>{current.isHolder ? 'kamu' : current.holder}</b> ·
+			{/if}
+			{current.preset}
+		</p>
+		{#if current.constraint}<Pill tone="warn">Constraint: {current.constraint}</Pill>{/if}
+		{#if current.extension}<p class="muted">{current.extension}</p>{/if}
+	</section>
+
+	{#if current.waitingPick}
+		<p class="note-box warn">
+			{#if picking}
+				Tidak ada yang memberi suara. Sebagai pemegang estafet, kamu yang memilih pemenangnya. Batas
+				waktumu {current.timeLeft}.
+			{:else}
+				Tidak ada yang memberi suara, jadi {current.holder} memilih pemenangnya. Batas waktunya {current.timeLeft}.
+			{/if}
+		</p>
+	{:else if !signedIn}
+		<p class="note-box">Masuk dulu untuk memilih atau mengirim kandidat.</p>
+	{:else if current.candidates.length > 0 && !current.myVote}
+		<p class="note-box">
+			Satu suara per ronde dan tidak bisa diganti. Penulis dan jumlah suara baru terlihat setelah
+			ronde ditutup.
+		</p>
+	{/if}
+
+	{#if error}<p class="note-box bad" role="alert">{error}</p>{/if}
+
+	{#each current.candidates as c (c.id)}
+		{@const chosen = current.myVote === c.id}
+		<article class="cand" class:mine={c.mine} aria-label={c.name}>
+			<header>
+				<h3>{c.name}</h3>
+				{#if c.mine}<Pill tone="ok">tulisanmu</Pill>{:else}
+					<span class="muted">penulis disembunyikan</span>
+				{/if}
+			</header>
+			<p class="text">{c.body}</p>
+			{#if c.process}<p class="proc">{c.process}</p>{/if}
+
+			{#if chosen}
+				<p class="chosen"><Icon name="check" /> Pilihanmu</p>
+			{:else if c.mine && !current.waitingPick}
+				<p class="muted small">Kamu tidak bisa memilih tulisanmu sendiri.</p>
+			{:else if picking || (canVote && !c.mine)}
+				<form
+					method="POST"
+					action="?/{picking ? 'pemenang' : 'pilih'}&tab=ronde"
+					use:enhance={() => {
+						busy = c.id;
+						return async ({ update }) => {
+							await update();
+							busy = null;
+						};
+					}}
+				>
+					<input type="hidden" name="ronde" value={current.id} />
+					<input type="hidden" name="kandidat" value={c.id} />
+					<Button
+						type="submit"
+						size="sm"
+						disabled={busy !== null}
+						aria-label="{picking ? 'Jadikan pemenang' : 'Pilih'} {c.name}"
+					>
+						{busy === c.id ? 'Menyimpan…' : picking ? 'Jadikan pemenang' : 'Pilih'}
+					</Button>
+				</form>
+			{/if}
+		</article>
+	{:else}
+		<p class="note-box empty">Belum ada kandidat. Paragrafmu bisa jadi yang pertama.</p>
+	{/each}
+
+	{#if !current.waitingPick}
+		{#if !signedIn}
+			<Button variant="primary" block href={loginHref}>Masuk untuk ikut ronde</Button>
+		{:else if current.submitted}
+			<p class="muted small">
+				Kandidatmu sudah masuk. Hasilnya muncul di sini setelah ronde ditutup.
+			</p>
+		{:else}
+			<Button variant="primary" block href={writeHref}>Tulis lanjutan</Button>
+		{/if}
+	{/if}
+{:else}
+	<p class="note-box empty">
+		{#if status === 'sleeping'}
+			Cerita ini sedang tidur karena beberapa ronde berturut-turut tidak ada kandidat.
+		{:else if status === 'ended'}
+			Cerita ini sudah tamat, jadi tidak ada ronde baru.
+		{:else}
+			Belum ada ronde yang terbuka.
+		{/if}
+	</p>
+{/if}
+
+{#if round.last}
+	<RoundResult
+		last={round.last}
+		narrativeHref="{base}{round.last.paragraph ? `#p-${round.last.paragraph}` : ''}"
+	/>
+{/if}
+
+<style>
+	h2,
+	h3 {
+		font-size: 16px;
+		font-weight: 800;
+	}
+	.info {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
+		padding: 14px;
+		border-radius: var(--r-l);
+		border: var(--b);
+		background: var(--sunk);
+		font-size: 13.5px;
+	}
+	.row {
+		width: 100%;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 8px;
+	}
+	.due {
+		margin-left: auto;
+		font-weight: 800;
+	}
+	.note-box {
+		padding: 10px 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+		background: var(--surface);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.warn {
+		background: var(--warn-soft);
+		color: var(--warn);
+	}
+	.bad {
+		background: var(--benang-soft);
+	}
+	.empty {
+		border-style: dashed;
+		background: var(--sunk);
+		color: var(--muted);
+		padding: 14px 16px;
+	}
+	.cand {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 9px;
+		padding: 14px;
+		border-radius: var(--r-l);
+		border: var(--b);
+		background: var(--surface);
+		box-shadow: var(--sh-l);
+	}
+	.cand.mine {
+		background: var(--ok-soft);
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 10px;
+		font-size: 12.5px;
+	}
+	.text {
+		font: 16px/1.65 var(--f-story);
+		overflow-wrap: anywhere;
+	}
+	.proc {
+		padding: 2px 9px;
+		border-radius: 999px;
+		background: var(--sunk);
+		border: 1.5px solid var(--line);
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--muted);
+	}
+	.chosen {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: var(--tap);
+		padding: 0 13px;
+		border-radius: var(--r);
+		border: var(--b);
+		background: var(--hi);
+		color: var(--on-hi);
+		font-size: 14px;
+		font-weight: 800;
+	}
+	.small {
+		font-size: 13px;
+	}
+</style>

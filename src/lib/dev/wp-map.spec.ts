@@ -21,10 +21,10 @@ describe('peta WP', () => {
 		for (const w of WP_MAP) expect(w.checks.length).toBeGreaterThan(0);
 	});
 
-	it('WP-01 selesai, WP-02 berjalan, WP-04 berikutnya (WP-03 di review)', () => {
+	it('WP-01 selesai, WP-02 berjalan, WP-05 berikutnya (WP-03 dan WP-04 di review)', () => {
 		expect(lastDoneWp(WP_MAP)?.id).toBe('WP-01');
 		expect(currentWp(WP_MAP)?.id).toBe('WP-02');
-		expect(nextWp(WP_MAP)?.id).toBe('WP-04');
+		expect(nextWp(WP_MAP)?.id).toBe('WP-05');
 	});
 
 	it('berikutnya dicari setelah WP yang berjalan', () => {

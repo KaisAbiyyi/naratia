@@ -1,0 +1,165 @@
+<script lang="ts">
+	import type { RoundTab } from '#lib/server/round.ts';
+	import Button from './Button.svelte';
+	import Pill from './Pill.svelte';
+	import Sheet from './Sheet.svelte';
+
+	interface Props {
+		last: NonNullable<RoundTab['last']>;
+		/** Tautan ke paragraf pemenang di narasi. */
+		narrativeHref: string;
+	}
+
+	let { last, narrativeHref }: Props = $props();
+
+	let open = $state(false);
+	const winner = $derived(last.rows.find((r) => r.winner));
+	const most = $derived(Math.max(1, ...last.rows.map((r) => r.votes)));
+</script>
+
+<section class="result" aria-label="Hasil ronde {last.number}">
+	<h2 class="sec">Ronde {last.number} · selesai</h2>
+	{#if winner}
+		<p>
+			<b>{winner.mine ? 'Kamu' : winner.author}</b> menang dan tulisannya jadi ¶{last.paragraph}.
+		</p>
+	{:else}
+		<p>Ditutup tanpa pemenang karena tidak ada kandidat.</p>
+	{/if}
+	{#if last.rows.length > 0}
+		<Button block onclick={() => (open = true)}>Lihat hasil ronde {last.number}</Button>
+	{/if}
+</section>
+
+<Sheet bind:open title="Ronde {last.number} ditutup">
+	<ol>
+		<li>
+			<b>Suara dihitung</b>
+			{#each last.rows as r (r.id)}
+				<div class="bar" class:lose={!r.winner} class:out={r.disqualified}>
+					<span class="who">{r.name.replace('Kandidat ', '')} · {r.mine ? 'kamu' : r.author}</span>
+					<span class="track"><i style:width="{(r.votes / most) * 100}%"></i></span>
+					<b>{r.disqualified ? 'gugur' : r.votes}</b>
+				</div>
+			{/each}
+		</li>
+		{#if winner}
+			<li>
+				<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
+				<p>{last.reason}</p>
+			</li>
+			<li>
+				<b>Tulisannya jadi ¶{last.paragraph}</b>
+				<p>{winner.mine ? 'Kamu' : winner.author} juga jadi pemegang estafet ronde berikutnya.</p>
+			</li>
+		{/if}
+	</ol>
+	<Button variant="primary" block href={narrativeHref}>Lihat di narasi</Button>
+
+	<h3 class="sec">Semua kandidat</h3>
+	{#each last.rows as r (r.id)}
+		<article class:won={r.winner}>
+			<header>
+				<b>{r.name}</b>
+				<span class="muted">ditulis {r.mine ? 'kamu' : r.author}</span>
+				{#if r.winner}<Pill tone="warn">Menang</Pill>{/if}
+			</header>
+			<p class="text">{r.body}</p>
+		</article>
+	{/each}
+</Sheet>
+
+<style>
+	.result {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin-top: 8px;
+	}
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		counter-reset: step;
+	}
+	li {
+		counter-increment: step;
+		position: relative;
+		padding: 12px 0 12px 38px;
+		border-bottom: 1.5px solid var(--line);
+	}
+	li::before {
+		content: counter(step);
+		position: absolute;
+		left: 0;
+		top: 11px;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 8px;
+		background: var(--hi);
+		color: var(--on-hi);
+		border: var(--b-thin);
+		font-size: 12.5px;
+		font-weight: 800;
+	}
+	li p {
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.bar {
+		display: grid;
+		grid-template-columns: minmax(0, 110px) 1fr auto;
+		gap: 8px;
+		align-items: center;
+		margin-top: 6px;
+		font-size: 12.5px;
+		font-weight: 600;
+	}
+	.who {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.track {
+		height: 12px;
+		border-radius: 999px;
+		border: var(--b-thin);
+		background: var(--sunk);
+		overflow: hidden;
+	}
+	.track i {
+		display: block;
+		height: 100%;
+		background: var(--ok);
+	}
+	.lose .track i {
+		background: var(--muted);
+	}
+	.out {
+		color: var(--muted);
+	}
+	article {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+	}
+	.won {
+		background: var(--ok-soft);
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 8px;
+		font-size: 13px;
+	}
+	.text {
+		font: 15px/1.6 var(--f-story);
+		overflow-wrap: anywhere;
+	}
+</style>

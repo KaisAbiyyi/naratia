@@ -114,11 +114,20 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-04',
 		title: 'Ronde, suara & penutupan ronde',
 		milestone: 'M1',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Dengan 3 akun uji: kirim 2 kandidat, beri suara, tutup ronde lewat /dev.' },
-			{ text: 'Ronde dengan 1 kandidat tanpa suara otomatis diterima.' },
-			{ text: 'Ronde dengan 2 kandidat tanpa suara diperpanjang, lalu pemenangnya diundi.' }
+			{
+				text: 'Buat cerita kolaborasi sebagai kamu_uji. Kirim kandidat dari lentera dan ombak, beri suara dari kamu_uji, lalu tutup rondenya di /dev. Pemenang masuk narasi dengan namanya.',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Ronde dengan 1 kandidat tanpa suara: tutup lewat /dev. Kandidatnya otomatis diterima.',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Mercusuar Pulau Garam: 2 kandidat dan pemegang estafet ikut menulis. Tutup sekali, ronde diperpanjang. Tutup lagi, pemenangnya diundi.',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			}
 		]
 	},
 	{

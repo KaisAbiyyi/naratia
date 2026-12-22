@@ -20,10 +20,30 @@
 <div class="write">
 	<header>
 		<p class="back">
-			<a href={resolve('/cerita/[slug]', { slug: data.story.slug })}>← {data.story.title}</a>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- path sudah lewat resolve() -->
+			<a
+				href="{resolve('/cerita/[slug]', { slug: data.story.slug })}{data.round
+					? '?tab=ronde'
+					: ''}"
+			>
+				← {data.story.title}
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</p>
 		<h1>Tulis ¶{data.next}</h1>
 	</header>
+
+	{#if data.round}
+		<p class="context">Ronde {data.round.number} · ditutup {data.round.timeLeft}</p>
+		{#if data.round.constraint}
+			<div class="constraint">
+				<b>Constraint ronde ini: {data.round.constraint}</b>
+				{#if data.round.holder}<span>
+						Dipasang oleh {data.round.holder}, pemegang estafet.
+					</span>{/if}
+			</div>
+		{/if}
+	{/if}
 
 	{#if data.previous}
 		<p class="context">Lanjutan dari ¶{data.next - 1}: <em>“…{data.previous}”</em></p>
@@ -41,8 +61,14 @@
 	>
 		<ParagraphEditor label="Paragraf lanjutan" bind:value={body} bind:valid error={form?.error} />
 		<Button type="submit" variant="primary" block disabled={!valid || sending}>
-			{sending ? 'Menyimpan…' : 'Tambahkan ke cerita'}
+			{sending ? 'Menyimpan…' : data.round ? 'Kirim kandidat' : 'Tambahkan ke cerita'}
 		</Button>
+		{#if data.round}
+			<p class="context">
+				Namamu disembunyikan sampai ronde ditutup. Dengan mengirim, kamu setuju paragrafmu
+				berlisensi CC BY-NC-SA 4.0.
+			</p>
+		{/if}
 	</form>
 </div>
 
@@ -70,6 +96,17 @@
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--muted);
+	}
+	.constraint {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 10px 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+		background: var(--warn-soft);
+		color: var(--warn);
+		font-size: 13px;
 	}
 	em {
 		font-family: var(--f-story);
