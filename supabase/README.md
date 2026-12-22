@@ -50,5 +50,5 @@ Reset juga menghapus cerita buatan akun uji (kecuali yang sudah diisi akun lain)
 ## Test fungsi SQL (lokal)
 
 `bash supabase/tests/local-db.sh up` membuat Postgres sekali pakai di Docker (port 55404), menerapkan
-semua migrasi, lalu `pnpm run test:unit --run` ikut menjalankan test ronde. Tanpa container itu test
+semua migrasi, lalu `pnpm run test:unit --run` ikut menjalankan test ronde dan test membaca/kartu. Tanpa container itu test
 tersebut dilewati. Bersihkan dengan `bash supabase/tests/local-db.sh down`.

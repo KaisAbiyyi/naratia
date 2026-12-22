@@ -80,7 +80,6 @@
 	{:else if locked}
 		<div class="note-box warn gate">
 			<p>
-				<Icon name="lock" />
 				{progress} paragraf terbaca. Baca sisanya untuk memilih dan menulis.
 			</p>
 			<Button size="sm" href={readHref}>Lanjut membaca</Button>

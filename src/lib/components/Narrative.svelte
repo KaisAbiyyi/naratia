@@ -219,6 +219,12 @@
 
 <style>
 	.readbar {
+		/* Menempel di bawah app bar supaya kemajuan terlihat selama membaca. */
+		position: sticky;
+		top: 66px;
+		z-index: 5;
+		padding: 8px 0;
+		background: var(--bg);
 		display: flex;
 		flex-direction: column;
 		font-size: 12.5px;
@@ -262,7 +268,7 @@
 		flex-direction: column;
 		gap: 6px;
 		/* Tidak tertutup app bar saat dibuka lewat #p-N. */
-		scroll-margin-top: 80px;
+		scroll-margin-top: 112px;
 		padding-bottom: 6px;
 	}
 	.pmeta {

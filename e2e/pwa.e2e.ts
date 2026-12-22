@@ -174,11 +174,12 @@ test.describe('PWA', () => {
 		await install(page);
 		await openStory(page);
 
-		// Masuk akun uji mengosongkan cache tamu.
+		// Masuk akun uji mengosongkan cache tamu. Cerita lain bisa langsung tersimpan lagi untuk akun
+		// baru, karena kursor di atas tautan Beranda memuatnya lebih awal.
 		await page.goto('/dev?tab=akun');
 		await page.getByRole('button', { name: /^lentera/ }).click();
 		await expect(page).toHaveURL('/');
-		expect(await stories(page)).toEqual([]);
+		expect(await stories(page)).not.toContain(STORY);
 
 		const own = await page.reload();
 		net.viewer = own!.headers()['x-naratia-viewer']!;
@@ -189,7 +190,7 @@ test.describe('PWA', () => {
 		await page.getByRole('button', { name: /^Profil lentera/ }).click();
 		await page.getByRole('button', { name: 'Keluar' }).click();
 		await expect(page.getByRole('button', { name: /^Menu tamu/ })).toBeVisible();
-		expect(await stories(page)).toEqual([]);
+		expect(await stories(page)).not.toContain(STORY);
 
 		net.offline = true;
 		await page.goto(STORY);

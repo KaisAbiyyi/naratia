@@ -27,8 +27,17 @@ function splitsPair(text: string, offset: number): boolean {
 	return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
 }
 
+/** true kalau offset jatuh di tengah kata. */
+function splitsWord(text: string, offset: number): boolean {
+	return (
+		offset > 0 &&
+		offset < text.length &&
+		/^[\p{L}\p{N}]{2}$/u.test(text.slice(offset - 1, offset + 1))
+	);
+}
+
 /**
- * Merapikan seleksi (arah bebas): dibatasi ke teks, diperlebar supaya emoji utuh, spasi di
+ * Merapikan seleksi (arah bebas): dibatasi ke teks, diperlebar supaya kata dan emoji utuh, spasi di
  * ujung dibuang. null kalau kosong atau lebih panjang dari batas kutipan.
  */
 export function selectionToQuote(text: string, anchor: number, focus: number): Quote | null {
@@ -38,6 +47,8 @@ export function selectionToQuote(text: string, anchor: number, focus: number): Q
 	if (start === end) return null;
 	if (splitsPair(text, start)) start--;
 	if (splitsPair(text, end)) end++;
+	while (splitsWord(text, start)) start--;
+	while (splitsWord(text, end)) end++;
 
 	const piece = text.slice(start, end);
 	const trimmed = piece.trim();

@@ -23,4 +23,10 @@ describe('selectionToQuote', () => {
 	it('posisi di dalam potongan jadi offset seluruh teks', () => {
 		expect(offsetInSegments(['Kunci ', '😀', ' kuningan'], 2, 1)).toBe(9);
 	});
+
+	it('memperlebar seleksi sampai kata utuh', () => {
+		const text = 'Raka tiba di pulau.';
+		expect(selectionToQuote(text, 7, 15)).toEqual({ start: 5, end: 18, text: 'tiba di pulau' });
+		expect(selectionToQuote(text, 5, 9)?.text).toBe('tiba');
+	});
 });
