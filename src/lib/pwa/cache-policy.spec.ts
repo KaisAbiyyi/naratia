@@ -38,6 +38,12 @@ describe('storyIdOf', () => {
 });
 
 describe('storyRequest', () => {
+	it('tab Ronde tidak disimpan', () => {
+		expect(storyRequest(at('/cerita/abc?tab=ronde'))).toBeNull();
+		expect(storyRequest(at('/cerita/abc/__data.json?tab=ronde'))).toBeNull();
+		expect(storyRequest(at('/cerita/abc?bab=2'))).not.toBeNull();
+	});
+
 	it('mengenali HTML dan data halaman cerita', () => {
 		expect(storyRequest(at('/cerita/a?bab=2'))).toEqual({ format: 'html', storyId: 'a' });
 		expect(storyRequest(at('/cerita/a/__data.json'))).toEqual({ format: 'data', storyId: 'a' });

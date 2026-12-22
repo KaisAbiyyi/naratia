@@ -12,4 +12,6 @@ export { default as Toaster } from './Toaster.svelte';
 export type { IconName } from './icons';
 export { default as TextField } from './TextField.svelte';
 export { default as ParagraphEditor } from './ParagraphEditor.svelte';
+export { default as CardSheet } from './CardSheet.svelte';
+export { default as Narrative } from './Narrative.svelte';
 export { default as RoundPanel } from './RoundPanel.svelte';

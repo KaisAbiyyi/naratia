@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '#lib/styles/index.css';
-	import { AppBar, Sheet, Toaster } from '#lib/components/index.ts';
+	import { AppBar, CardSheet, Sheet, Toaster } from '#lib/components/index.ts';
 	import { ECONOMY_DUMMY } from '#lib/dummy/home.ts';
 	import { PROFILE_DUMMY } from '#lib/dummy/profile.ts';
 	import type { LayoutProps } from './$types';
@@ -15,7 +15,7 @@
 
 <AppBar
 	tinta={ECONOMY_DUMMY.tinta}
-	cards={ECONOMY_DUMMY.cards}
+	cards={data.cards}
 	username={data.viewer?.username ?? null}
 	streakDays={PROFILE_DUMMY.streakDays}
 	tasks={PROFILE_DUMMY.tasks}
@@ -36,13 +36,7 @@
 	<p class="muted">Riwayat tinta akan tampil di sini.</p>
 </Sheet>
 
-<Sheet bind:open={cardsOpen} title="Kartu kutipan">
-	<p class="empty">Belum ada kartu.</p>
-	<p class="muted">
-		Saat membaca cerita, ketuk sebuah kalimat untuk menyimpannya sebagai kartu. Kartu dipakai
-		sebagai bukti saat menulis atau mengajukan keberatan.
-	</p>
-</Sheet>
+<CardSheet bind:open={cardsOpen} />
 
 <Toaster />
 
@@ -72,8 +66,5 @@
 	}
 	.skip:focus {
 		top: 12px;
-	}
-	.empty {
-		font-weight: 800;
 	}
 </style>

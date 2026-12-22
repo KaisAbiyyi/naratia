@@ -145,11 +145,20 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-06',
 		title: 'Gerbang membaca & kartu kutipan',
 		milestone: 'M2',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Sebagai akun baru, tombol Pilih terkunci dengan tulisan "0/6".' },
-			{ text: 'Gulir pelan, tombol terbuka. Gulir cepat tidak dihitung sebagai membaca.' },
-			{ text: 'Simpan kartu di HP (ketuk) dan di desktop (blok teks).' }
+			{
+				text: 'Masuk sebagai kamu_uji, buka tab Ronde. Tombol Pilih terkunci dengan tulisan 0/6.',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			},
+			{
+				text: 'Gulir narasinya pelan sampai habis, lalu buka lagi tab Ronde: tombol Pilih terbuka. Gulir cepat sekali lewat tidak dihitung.',
+				href: '/cerita/mercusuar-pulau-garam'
+			},
+			{
+				text: 'Simpan kartu: di HP ketuk satu kalimat, di desktop blok teks lalu Simpan kutipan. Kalimatnya menyala kuning dan jumlah kartu di atas bertambah.',
+				href: '/cerita/mercusuar-pulau-garam'
+			}
 		]
 	},
 	{

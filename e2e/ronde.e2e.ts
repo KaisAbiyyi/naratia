@@ -67,6 +67,10 @@ test.describe('Ronde', () => {
 		await expect(page.getByRole('article')).toHaveCount(2);
 
 		// Ronde 2: satu kandidat (tulisan sendiri) tanpa suara, otomatis diterima.
+		// Gerbang membaca: ¶2 (tulisan orang lain) harus terbaca dulu.
+		await expect(page.locator('#p-2').getByText('baru', { exact: true })).toHaveCount(0, {
+			timeout: 40_000
+		});
 		await page.goto(round);
 		await page.getByRole('link', { name: 'Tulis lanjutan' }).click();
 		await page.getByLabel('Paragraf lanjutan').fill(paragraph('Kandidatku'));

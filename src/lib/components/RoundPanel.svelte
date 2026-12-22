@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { noCopy } from '#lib/reading/no-copy.ts';
+	import type { Gate } from '#lib/server/reading.ts';
 	import type { RoundTab } from '#lib/server/round.ts';
 	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
@@ -14,10 +16,12 @@
 		status: string;
 		signedIn: boolean;
 		round: RoundTab;
+		/** Kemajuan membaca, `null` untuk tamu. */
+		gate: (Gate & { next: { idx: number; chapter: number } | null }) | null;
 		error?: string | null;
 	}
 
-	let { slug, next, status, signedIn, round, error = null }: Props = $props();
+	let { slug, next, status, signedIn, round, gate, error = null }: Props = $props();
 
 	const current = $derived(round.current);
 	const base = $derived(resolve('/cerita/[slug]', { slug }));
@@ -27,6 +31,12 @@
 	);
 	const picking = $derived(Boolean(current?.waitingPick && current.isHolder));
 	const canVote = $derived(Boolean(signedIn && current && !current.waitingPick && !current.myVote));
+
+	const locked = $derived(Boolean(gate && gate.remaining > 0));
+	const progress = $derived(gate ? `${gate.read}/${gate.total}` : '');
+	const readHref = $derived(
+		gate?.next ? `${base}?bab=${gate.next.chapter}#p-${gate.next.idx}` : base
+	);
 
 	let busy = $state<string | null>(null);
 </script>
@@ -67,6 +77,14 @@
 		</p>
 	{:else if !signedIn}
 		<p class="note-box">Masuk dulu untuk memilih atau mengirim kandidat.</p>
+	{:else if locked}
+		<div class="note-box warn gate">
+			<p>
+				<Icon name="lock" />
+				{progress} paragraf terbaca. Baca sisanya untuk memilih dan menulis.
+			</p>
+			<Button size="sm" href={readHref}>Lanjut membaca</Button>
+		</div>
 	{:else if current.candidates.length > 0 && !current.myVote}
 		<p class="note-box">
 			Satu suara per ronde dan tidak bisa diganti. Penulis dan jumlah suara baru terlihat setelah
@@ -85,7 +103,7 @@
 					<span class="muted">penulis disembunyikan</span>
 				{/if}
 			</header>
-			<p class="text">{c.body}</p>
+			<p class="text" {@attach noCopy}>{c.body}</p>
 			{#if c.process}<p class="proc">{c.process}</p>{/if}
 
 			{#if chosen}
@@ -109,10 +127,11 @@
 					<Button
 						type="submit"
 						size="sm"
-						disabled={busy !== null}
+						disabled={busy !== null || (locked && !picking)}
 						aria-label="{picking ? 'Jadikan pemenang' : 'Pilih'} {c.name}"
 					>
-						{busy === c.id ? 'Menyimpan…' : picking ? 'Jadikan pemenang' : 'Pilih'}
+						{#if busy === c.id}Menyimpan…{:else if picking}Jadikan pemenang{:else if locked}
+							<Icon name="lock" /> Pilih · {progress}{:else}Pilih{/if}
 					</Button>
 				</form>
 			{/if}
@@ -128,6 +147,10 @@
 			<p class="muted small">
 				Kandidatmu sudah masuk. Hasilnya muncul di sini setelah ronde ditutup.
 			</p>
+		{:else if locked}
+			<Button variant="primary" block disabled>
+				<Icon name="lock" /> Tulis lanjutan · {progress}
+			</Button>
 		{:else}
 			<Button variant="primary" block href={writeHref}>Tulis lanjutan</Button>
 		{/if}
@@ -190,6 +213,12 @@
 	.warn {
 		background: var(--warn-soft);
 		color: var(--warn);
+	}
+	.gate {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
 	}
 	.bad {
 		background: var(--benang-soft);

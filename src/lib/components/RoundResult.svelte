@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { noCopy } from '#lib/reading/no-copy.ts';
 	import type { RoundTab } from '#lib/server/round.ts';
 	import Button from './Button.svelte';
 	import Pill from './Pill.svelte';
@@ -64,7 +65,7 @@
 				<span class="muted">ditulis {r.mine ? 'kamu' : r.author}</span>
 				{#if r.winner}<Pill tone="warn">Menang</Pill>{/if}
 			</header>
-			<p class="text">{r.body}</p>
+			<p class="text" {@attach noCopy}>{r.body}</p>
 		</article>
 	{/each}
 </Sheet>

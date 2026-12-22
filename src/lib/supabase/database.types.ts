@@ -30,6 +30,29 @@ export type Database = {
 				Update: never;
 				Relationships: Rel[];
 			};
+			cards: {
+				Row: {
+					created_at: string;
+					end_offset: number;
+					id: string;
+					paragraph_id: string;
+					snapshot: string;
+					start_offset: number;
+					user_id: string;
+					value: number;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: [
+					{
+						foreignKeyName: 'cards_paragraph_id_paragraphs_id_fk';
+						columns: ['paragraph_id'];
+						isOneToOne: false;
+						referencedRelation: 'paragraphs';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 			chapters: {
 				Row: { created_at: string; id: string; number: number; status: string; story_id: string };
 				Insert: never;
@@ -93,6 +116,26 @@ export type Database = {
 				Insert: never;
 				Update: never;
 				Relationships: Rel[];
+			};
+			reads: {
+				Row: {
+					dwell_ms: number;
+					paragraph_id: string;
+					read_at: string;
+					story_id: string;
+					user_id: string;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: [
+					{
+						foreignKeyName: 'reads_paragraph_id_paragraphs_id_fk';
+						columns: ['paragraph_id'];
+						isOneToOne: false;
+						referencedRelation: 'paragraphs';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			rounds: {
 				Row: {
@@ -201,6 +244,7 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			delete_card: { Args: { p_card_id: string }; Returns: boolean };
 			dev_add_test_candidate: { Args: { p_story_id: string }; Returns: string };
 			dev_advance_time: { Args: { p_story_id: string }; Returns: string };
 			dev_close_round: { Args: { p_story_id: string }; Returns: string };
@@ -221,6 +265,24 @@ export type Database = {
 			};
 			my_candidate_ids: { Args: { p_round_id: string }; Returns: string[] };
 			pick_winner: { Args: { p_candidate_id: string; p_round_id: string }; Returns: undefined };
+			reading_gate: {
+				Args: { p_story_id: string };
+				Returns: { read_count: number; remaining: number; total_count: number }[];
+			};
+			record_reads: { Args: { p_reads: Json }; Returns: string[] };
+			save_card: {
+				Args: { p_end: number; p_paragraph_id: string; p_start: number };
+				Returns: {
+					created_at: string;
+					end_offset: number;
+					id: string;
+					paragraph_id: string;
+					snapshot: string;
+					start_offset: number;
+					user_id: string;
+					value: number;
+				};
+			};
 			submit_candidate: {
 				Args: { p_body: string; p_process: Json; p_round_id: string };
 				Returns: string;

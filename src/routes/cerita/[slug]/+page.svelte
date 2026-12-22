@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, Pill, RoundPanel, Tabs } from '#lib/components/index.ts';
+	import { Button, Narrative, RoundPanel, Tabs } from '#lib/components/index.ts';
 	import { modeLabel } from '#lib/story/format.ts';
 	import type { PageProps } from './$types';
 
@@ -59,6 +59,7 @@
 					status={data.story.status}
 					signedIn={Boolean(data.viewer)}
 					round={data.round}
+					gate={data.gate}
 					error={form && 'error' in form ? form.error : null}
 				/>
 			{:else}
@@ -68,20 +69,12 @@
 
 				<h2 class="divider">Bab {data.chapter}</h2>
 
-				{#each data.paragraphs as p (p.id)}
-					<article class="para" id="p-{p.idx}">
-						<p class="pmeta">
-							<span class="pn">¶{p.idx}</span>
-							<span class="by">{p.author}</span>
-							<time datetime={p.createdAt}>{p.ago}</time>
-							{#if p.mine}<Pill tone="ok">tulisanmu</Pill>{/if}
-						</p>
-						<p class="text">{p.body}</p>
-						{#if p.process}<p class="proc">{p.process}</p>{/if}
-					</article>
-				{:else}
-					<p class="empty">Bab ini belum punya paragraf.</p>
-				{/each}
+				<Narrative
+					paragraphs={data.paragraphs}
+					gate={data.gate}
+					{base}
+					reader={Boolean(data.viewer)}
+				/>
 
 				{#if data.chapter < data.latest}
 					<Button size="sm" href="{base}?bab={data.chapter + 1}">Bab {data.chapter + 1} →</Button>
@@ -153,50 +146,6 @@
 		content: '';
 		flex: 1;
 		border-top: var(--b-thin);
-	}
-	.para {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		/* Tidak tertutup app bar saat dibuka lewat #p-N. */
-		scroll-margin-top: 80px;
-		padding-bottom: 6px;
-	}
-	.pmeta {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 4px 10px;
-		font-size: 12.5px;
-		font-weight: 600;
-		color: var(--muted);
-	}
-	.pn {
-		padding: 0 7px;
-		border-radius: 6px;
-		border: var(--b-thin);
-		background: var(--hi);
-		color: var(--on-hi);
-		font-weight: 800;
-		font-variant-numeric: tabular-nums;
-	}
-	.by {
-		color: var(--ink);
-		font-weight: 800;
-	}
-	.text {
-		font: 17px/1.7 var(--f-story);
-		overflow-wrap: anywhere;
-	}
-	.proc {
-		align-self: flex-start;
-		padding: 2px 9px;
-		border-radius: 999px;
-		background: var(--sunk);
-		border: 1.5px solid var(--line);
-		font-size: 12px;
-		font-weight: 700;
-		color: var(--muted);
 	}
 	.empty {
 		padding: 14px 16px;

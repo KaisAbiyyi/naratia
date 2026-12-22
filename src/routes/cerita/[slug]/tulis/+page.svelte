@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { noCopy } from '#lib/reading/no-copy.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { Button, ParagraphEditor } from '#lib/components/index.ts';
@@ -46,7 +47,9 @@
 	{/if}
 
 	{#if data.previous}
-		<p class="context">Lanjutan dari ¶{data.next - 1}: <em>“…{data.previous}”</em></p>
+		<p class="context">
+			Lanjutan dari ¶{data.next - 1}: <em {@attach noCopy}>“…{data.previous}”</em>
+		</p>
 	{/if}
 
 	<form

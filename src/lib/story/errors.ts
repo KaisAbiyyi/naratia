@@ -22,6 +22,12 @@ const MESSAGES: Record<string, string> = {
 	own_candidate: 'Kamu tidak bisa memilih tulisanmu sendiri.',
 	already_voted: 'Kamu sudah memilih di ronde ini.',
 	not_holder: 'Hanya pemegang estafet yang bisa memilih pemenang.',
+	reading_incomplete: 'Masih ada paragraf yang belum kamu baca. Baca dulu, lalu coba lagi.',
+	paragraph_not_found: 'Paragrafnya tidak ditemukan. Muat ulang halaman ini.',
+	invalid_offsets: 'Bagian ini tidak bisa disimpan. Coba pilih ulang.',
+	empty_quote: 'Pilih teksnya dulu.',
+	quote_too_long: 'Kutipannya terlalu panjang. Pilih bagian yang lebih pendek.',
+	card_limit_reached: 'Kartumu sudah 500. Hapus beberapa dulu.',
 	pick_not_allowed: 'Waktu memilih pemenang sudah lewat.'
 };
 

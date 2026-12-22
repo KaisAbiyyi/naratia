@@ -1,6 +1,6 @@
 /**
  * Satu-satunya tempat yang menentukan halaman cerita mana yang boleh disimpan untuk dibaca offline.
- * Sesuaikan di sini kalau bentuk rute cerita (WP-03) berbeda dari `/cerita/<id>`.
+ * Bentuk rutenya `/cerita/[slug]`.
  *
  * Hanya halaman baca. Form (`/cerita/baru`, editor) dan sub-rute tidak disimpan.
  */

@@ -18,6 +18,8 @@ export type Format = 'html' | 'data';
 
 /** `null` kalau URL ini bukan halaman cerita (maupun data SvelteKit-nya). */
 export function storyRequest(url: URL): { format: Format; storyId: string } | null {
+	// Tab Ronde cepat basi (sisa waktu, suara), jadi hanya narasi yang disimpan.
+	if (url.searchParams.has('tab')) return null;
 	const isData = url.pathname.endsWith(DATA_SUFFIX);
 	const storyId = storyIdOf(isData ? url.pathname.slice(0, -DATA_SUFFIX.length) : url.pathname);
 	return storyId === null ? null : { format: isData ? 'data' : 'html', storyId };

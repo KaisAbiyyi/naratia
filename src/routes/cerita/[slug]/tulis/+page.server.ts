@@ -4,6 +4,7 @@ import { formText } from '#lib/auth/validate.ts';
 import { parseProcess } from '#lib/editor/paragraph.ts';
 import { constraintLabel } from '#lib/game/constraints.ts';
 import { timeLeft } from '#lib/round/round.ts';
+import { loadGate } from '#lib/server/reading.ts';
 import { canAppend, loadStory, openRound, type StoryData } from '#lib/server/story.ts';
 import { storyErrorMessage } from '#lib/story/errors.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -23,8 +24,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!round && !canAppend(story, locals.viewer.id)) redirect(303, back);
 	if (round) {
 		// Satu kandidat per ronde: yang sudah mengirim kembali ke tab Ronde.
-		const { data: mine } = await locals.supabase!.rpc('my_candidate_ids', { p_round_id: round.id });
-		if (mine?.length) redirect(303, `${back}?tab=ronde`);
+		// Gerbang membaca: yang belum selesai membaca juga kembali, tombolnya terkunci di sana.
+		const [{ data: mine }, gate] = await Promise.all([
+			locals.supabase!.rpc('my_candidate_ids', { p_round_id: round.id }),
+			loadGate(locals.supabase!, story.id)
+		]);
+		if (mine?.length || gate?.remaining) redirect(303, `${back}?tab=ronde`);
 	}
 
 	const { data: last } = await locals

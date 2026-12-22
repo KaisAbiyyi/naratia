@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 /*
- * Rute cerita (WP-03) belum ada. Halaman cerita di sini dipalsukan oleh test lewat context.route,
+ * Sebagian besar test memalsukan halaman cerita lewat context.route supaya tidak butuh database,
  * yang juga menangkap fetch dari service worker (Chromium). Tidak ada kode uji di aplikasi.
  */
 const STORY = '/cerita/contoh';
@@ -194,5 +194,23 @@ test.describe('PWA', () => {
 		net.offline = true;
 		await page.goto(STORY);
 		await expect(offlineHeading(page)).toBeVisible();
+	});
+
+	test('cerita asli yang pernah dibuka terbaca offline', async ({ page, context }) => {
+		test.skip(!hasLogin, 'Butuh env Supabase dan data contoh.');
+		let offline = false;
+		await context.route('**/*', (route) =>
+			offline ? route.abort('internetdisconnected') : route.fallback()
+		);
+		await install(page);
+		await openStory(page, '/cerita/kota-yang-lupa-hujan');
+		// Tab Ronde cepat basi, jadi tidak ikut disimpan.
+		await page.goto('/cerita/kota-yang-lupa-hujan?tab=ronde');
+		await expect(page.getByRole('tab', { name: 'Ronde 2' })).toBeVisible();
+		expect(await stories(page)).not.toContain('/cerita/kota-yang-lupa-hujan?tab=ronde');
+
+		offline = true;
+		await page.goto('/cerita/kota-yang-lupa-hujan');
+		await expect(page.getByText(/Sudah tujuh tahun hujan tidak turun/)).toBeVisible();
 	});
 });
