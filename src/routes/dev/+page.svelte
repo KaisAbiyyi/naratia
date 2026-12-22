@@ -6,6 +6,7 @@
 	import { WP_MAP, currentWp, doneCount, lastDoneWp, nextWp } from '#lib/dev/wp-map.ts';
 	import AccountSwitcher from './AccountSwitcher.svelte';
 	import ComponentGallery from './ComponentGallery.svelte';
+	import RoundTools from './RoundTools.svelte';
 	import WpMap from './WpMap.svelte';
 	import type { DevTab } from './+page.server';
 	import type { PageProps } from './$types';
@@ -18,6 +19,7 @@
 	const tabs = [
 		{ value: 'peta' as const, label: 'Peta WP', count: WP_MAP.length },
 		{ value: 'akun' as const, label: 'Akun uji' },
+		{ value: 'ronde' as const, label: 'Ronde' },
 		{ value: 'komponen' as const, label: 'Komponen' }
 	];
 
@@ -53,6 +55,8 @@
 				<WpMap map={WP_MAP} {lastDone} {now} {next} />
 			{:else if value === 'akun'}
 				<AccountSwitcher {...data.accounts} {form} />
+			{:else if value === 'ronde'}
+				<RoundTools rounds={data.rounds} ready={data.accounts.currentIsTest} {form} />
 			{:else}
 				<ComponentGallery />
 			{/if}

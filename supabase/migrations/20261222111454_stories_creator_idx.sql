@@ -1,0 +1,1 @@
+CREATE INDEX "stories_creator_updated_idx" ON "stories" USING btree ("created_by","updated_at" DESC NULLS FIRST);

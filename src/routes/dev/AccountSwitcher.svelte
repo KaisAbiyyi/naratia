@@ -76,8 +76,8 @@
 		</Button>
 	</form>
 	<p class="note">
-		Menghapus lalu membuat ulang tiga cerita contoh. Cerita buatan pengguna tidak disentuh. Hanya
-		bisa saat masuk sebagai akun uji.
+		Menghapus lalu membuat ulang tiga cerita contoh. Cerita buatan akun uji juga dihapus, cerita
+		pengguna lain tidak disentuh. Hanya bisa saat masuk sebagai akun uji.
 	</p>
 
 	{#if form?.error}

@@ -1,12 +1,10 @@
 <script lang="ts">
-	import { Card, Pill } from '#lib/components/index.ts';
-	import { toast } from '#lib/toast.svelte.ts';
+	import { resolve } from '$app/paths';
+	import { Button, Card, Pill } from '#lib/components/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const feed = $derived(data.feed);
-
-	const soon = () => toast.show('Halaman cerita sedang disiapkan. Segera bisa dibaca di sini.');
 </script>
 
 <svelte:head>
@@ -20,11 +18,16 @@
 		<p class="hello">{data.greeting}. Hari ke-{data.streakDays} beruntun menulis.</p>
 	</header>
 
+	<Button variant="highlight" block href={resolve('/cerita/baru')}>Tulis cerita baru</Button>
+
 	{#if feed}
 		<section aria-labelledby="sec-ronde">
 			<h2 class="sec" id="sec-ronde">Ronde yang butuh kamu</h2>
 			{#each feed.featured as round (round.id)}
-				<Card onclick={soon} label="{round.title}, {round.summary}, {round.closesIn}">
+				<Card
+					href={resolve('/cerita/[slug]', { slug: round.slug })}
+					label="{round.title}, {round.summary}, {round.closesIn}"
+				>
 					<span class="top">
 						<span>{round.genre}</span><span class="due">{round.closesIn}</span>
 					</span>
@@ -43,7 +46,11 @@
 		<section aria-labelledby="sec-lain">
 			<h2 class="sec" id="sec-lain">Cerita lain</h2>
 			{#each feed.others as story (story.id)}
-				<Card variant="dim" onclick={soon} label="{story.title}, {story.state}">
+				<Card
+					variant="dim"
+					href={resolve('/cerita/[slug]', { slug: story.slug })}
+					label="{story.title}, {story.state}"
+				>
 					<span class="dim-title">{story.title}</span>
 					<span>{story.state}</span>
 				</Card>

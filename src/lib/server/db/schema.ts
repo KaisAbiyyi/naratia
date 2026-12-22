@@ -78,6 +78,8 @@ export const stories = pgTable(
 	},
 	(t) => [
 		uniqueIndex('stories_slug_key').on(t.slug),
+		// "Ceritaku" di profil.
+		index('stories_creator_updated_idx').on(t.createdBy, t.updatedAt.desc().nullsFirst()),
 		index('stories_status_updated_idx').on(t.status, t.updatedAt.desc()),
 		// Beranda: semua status, terbaru dulu. Urutan null harus sama dengan `updated_at DESC` di query.
 		index('stories_updated_idx').on(t.updatedAt.desc().nullsFirst()),
@@ -159,7 +161,10 @@ export const rounds = pgTable(
 			.default('open'),
 		/** Penghitung kandidat aktif, diperbarui oleh fungsi tulis. */
 		candidateCount: integer('candidate_count').notNull().default(0),
-		winnerCandidateId: uuid('winner_candidate_id')
+		winnerCandidateId: uuid('winner_candidate_id'),
+		// WP-04: ronde sudah diperpanjang karena tanpa suara; batas waktu pemegang estafet memilih.
+		voteExtended: boolean('vote_extended').notNull().default(false),
+		pickUntil: timestamp('pick_until', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('rounds_story_number_key').on(t.storyId, t.number),
@@ -199,6 +204,10 @@ export const candidates = pgTable(
 	(t) => [
 		index('candidates_round_created_idx').on(t.roundId, t.createdAt),
 		index('candidates_author_idx').on(t.authorId),
+		// Satu kandidat aktif per penulis per ronde.
+		uniqueIndex('candidates_one_active_per_author')
+			.on(t.roundId, t.authorId)
+			.where(sql`${t.status} = 'active'`),
 		check('candidates_body_length', sql`char_length(${t.body}) between 1 and 2000`),
 		check('candidates_status_check', sql`${t.status} in ('active', 'disqualified', 'won', 'lost')`),
 		readableByAll('candidates')
