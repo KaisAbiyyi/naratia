@@ -78,6 +78,8 @@ export const stories = pgTable(
 	},
 	(t) => [
 		uniqueIndex('stories_slug_key').on(t.slug),
+		// "Ceritaku" di profil.
+		index('stories_creator_updated_idx').on(t.createdBy, t.updatedAt.desc().nullsFirst()),
 		index('stories_status_updated_idx').on(t.status, t.updatedAt.desc()),
 		// Beranda: semua status, terbaru dulu. Urutan null harus sama dengan `updated_at DESC` di query.
 		index('stories_updated_idx').on(t.updatedAt.desc().nullsFirst()),
@@ -202,6 +204,10 @@ export const candidates = pgTable(
 	(t) => [
 		index('candidates_round_created_idx').on(t.roundId, t.createdAt),
 		index('candidates_author_idx').on(t.authorId),
+		// Satu kandidat aktif per penulis per ronde.
+		uniqueIndex('candidates_one_active_per_author')
+			.on(t.roundId, t.authorId)
+			.where(sql`${t.status} = 'active'`),
 		check('candidates_body_length', sql`char_length(${t.body}) between 1 and 2000`),
 		check('candidates_status_check', sql`${t.status} in ('active', 'disqualified', 'won', 'lost')`),
 		readableByAll('candidates')

@@ -34,7 +34,15 @@ export type Database = {
 				Row: { created_at: string; id: string; number: number; status: string; story_id: string };
 				Insert: never;
 				Update: never;
-				Relationships: Rel[];
+				Relationships: [
+					{
+						foreignKeyName: 'chapters_story_id_stories_id_fk';
+						columns: ['story_id'];
+						isOneToOne: false;
+						referencedRelation: 'stories';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			paragraphs: {
 				Row: {
@@ -56,7 +64,29 @@ export type Database = {
 					story_id: string;
 				};
 				Update: { body?: string };
-				Relationships: Rel[];
+				Relationships: [
+					{
+						foreignKeyName: 'paragraphs_author_id_profiles_id_fk';
+						columns: ['author_id'];
+						isOneToOne: false;
+						referencedRelation: 'profiles';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'paragraphs_chapter_id_chapters_id_fk';
+						columns: ['chapter_id'];
+						isOneToOne: false;
+						referencedRelation: 'chapters';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'paragraphs_story_id_stories_id_fk';
+						columns: ['story_id'];
+						isOneToOne: false;
+						referencedRelation: 'stories';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			profiles: {
 				Row: { created_at: string; id: string; username: string };
@@ -130,9 +160,27 @@ export type Database = {
 			};
 		};
 		Functions: {
+			append_solo_paragraph: {
+				Args: { p_body: string; p_process: Json; p_story_id: string };
+				Returns: {
+					chapter_number: number;
+					paragraph_idx: number;
+				}[];
+			};
 			claim_username: {
 				Args: { p_username: string };
 				Returns: { created_at: string; id: string; username: string };
+			};
+			create_story: {
+				Args: {
+					p_body: string;
+					p_genre: string;
+					p_mode: string;
+					p_process: Json;
+					p_share_cc?: boolean;
+					p_title: string;
+				};
+				Returns: string;
 			};
 			dev_reset_sample: { Args: never; Returns: undefined };
 		};

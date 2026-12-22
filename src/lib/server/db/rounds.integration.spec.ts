@@ -59,6 +59,7 @@ const tester = newUser('uji', true);
 const users = [holder, ani, budi, citra, dedi, tester];
 
 const BODY = 'x'.repeat(320);
+const PROCESS = '{"durationMs": 60000, "revisions": 2}';
 
 type Story = { story: string; round: string };
 
@@ -85,7 +86,7 @@ async function newStory(
 }
 
 const submit = (user: User | null, round: string, body = BODY) =>
-	run(user, `select public.submit_candidate('${round}', '${body}');`);
+	run(user, `select public.submit_candidate('${round}', '${body}', '${PROCESS}');`);
 const vote = (user: User | null, round: string, candidate: string) =>
 	run(user, `select public.cast_vote('${round}', '${candidate}');`);
 const pick = (user: User | null, round: string, candidate: string) =>
@@ -403,7 +404,9 @@ describe.skipIf(!available)('WP-04 ronde (Postgres lokal)', { timeout: 60_000 },
 			const ghost: User = { id: randomUUID(), name: 'hantu', test: false };
 			await expect(submit(ghost, s.round)).rejects.toThrow('profile_required');
 			await expect(
-				sql(`set role authenticated; select public.submit_candidate('${s.round}', '${BODY}');`)
+				sql(
+					`set role authenticated; select public.submit_candidate('${s.round}', '${BODY}', '${PROCESS}');`
+				)
 			).rejects.toThrow('not_authenticated');
 		});
 

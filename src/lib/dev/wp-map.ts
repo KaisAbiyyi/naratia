@@ -90,11 +90,24 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-03',
 		title: 'Baca & tulis cerita (solo)',
 		milestone: 'M1',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Buat cerita solo, lalu tulis 2 paragraf lanjutan.' },
-			{ text: 'Coba paste ke editor. Ditolak dengan pesan.' },
-			{ text: 'Buka cerita di HP. Setiap paragraf punya nama, waktu, dan badge proses.' }
+			{
+				text: 'Masuk sebagai akun uji, ketuk Tulis cerita baru, buat cerita solo, lalu tulis 2 paragraf lanjutan.',
+				href: '/cerita/baru'
+			},
+			{
+				text: 'Coba tempel (paste) atau seret teks ke editor. Ditolak dengan pesan.',
+				href: '/cerita/baru'
+			},
+			{
+				text: 'Buka ceritanya di HP. Setiap paragraf punya nomor ¶, nama, waktu, dan badge proses.',
+				href: '/profil'
+			},
+			{
+				text: 'Di Beranda, ketuk Mercusuar Pulau Garam. Narasinya terbuka dengan pemisah bab.',
+				href: '/cerita/mercusuar-pulau-garam'
+			}
 		]
 	},
 	{

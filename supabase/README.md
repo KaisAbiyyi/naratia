@@ -40,6 +40,12 @@ select private.seed_sample();
 
 Panel `/dev` (tab **Akun uji**) berisi tombol masuk sebagai akun uji dan **Reset data contoh**. Reset hanya
 berjalan kalau `dev_tools` menyala di database dan pemanggilnya akun uji (`app_metadata.test_account`).
+Reset juga menghapus cerita buatan akun uji (kecuali yang sudah diisi akun lain) dan rate limit mereka.
+
+## Fungsi tulis yang bisa dipakai ulang
+
+`private.clean_paragraph(text)` (300–1000 karakter), `private.clean_process(jsonb)`, dan
+`private.hit_rate_limit(aksi, maks, jendela)` dipakai dari dalam fungsi `security definer`.
 
 ## Test fungsi SQL (lokal)
 

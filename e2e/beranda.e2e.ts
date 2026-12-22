@@ -17,25 +17,27 @@ test.describe('Beranda (tamu)', () => {
 		await page.goto('/');
 		await expect(page.getByRole('link', { name: 'Naratia' })).toBeVisible();
 
-		const round = page.getByRole('button', { name: /Mercusuar Pulau Garam/ });
+		const round = page.getByRole('link', { name: /Mercusuar Pulau Garam/ });
 		await expect(round).toBeVisible();
 		await expect(round).toContainText('Ronde 7 · menulis ¶7 · 2 kandidat');
 		await expect(round).toContainText('Constraint: Tanpa dialog');
 
 		await expect(
-			page.getByRole('button', { name: /Pasar Malam Terakhir.*voting akhir bab/ })
+			page.getByRole('link', { name: /Pasar Malam Terakhir.*voting akhir bab/ })
 		).toBeVisible();
 		await expect(
-			page.getByRole('button', { name: /Kota yang Lupa Hujan.*ronde sepi/ })
+			page.getByRole('link', { name: /Kota yang Lupa Hujan.*ronde sepi/ })
 		).toBeVisible();
 		await expect(page.getByText('Baca 5 paragraf baru')).toBeHidden();
 	});
 
-	test('mengetuk kartu ronde menampilkan toast', async ({ page }) => {
+	test('mengetuk kartu ronde membuka narasi ceritanya', async ({ page }) => {
 		test.skip(!hasDatabase, 'Butuh env Supabase.');
 		await page.goto('/');
-		await page.getByRole('button', { name: /Mercusuar Pulau Garam/ }).click();
-		await expect(page.getByRole('status')).toContainText('sedang disiapkan');
+		await page.getByRole('link', { name: /Mercusuar Pulau Garam/ }).click();
+		await expect(page).toHaveURL('/cerita/mercusuar-pulau-garam');
+		await expect(page.getByRole('article')).toHaveCount(6);
+		await expect(page.getByRole('heading', { name: 'Bab 1' })).toBeVisible();
 	});
 
 	test('app bar tamu: tanpa chip tinta dan kartu, dengan menu masuk', async ({ page }) => {

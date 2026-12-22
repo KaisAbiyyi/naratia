@@ -18,8 +18,6 @@ create unique index candidates_one_active_per_author
 -- ---------------------------------------------------------------------------
 create table private.round_config (
 	id boolean primary key default true check (id),
-	body_min integer not null default 300,                      -- [TBD]
-	body_max integer not null default 1000,                     -- [TBD]
 	holder_pick_window interval not null default '12 hours',    -- [TBD]
 	max_empty_extensions integer not null default 3,            -- [TBD] lalu cerita "tidur"
 	submit_limit integer not null default 10,                   -- kiriman per pengguna ...
@@ -29,15 +27,6 @@ create table private.round_config (
 	duration_panjang interval not null default '3 days'
 );
 insert into private.round_config default values;
-
--- Satu baris per pengguna per aksi: tidak tumbuh dengan riwayat.
-create table private.rate_limits (
-	user_id uuid not null references public.profiles (id) on delete cascade,
-	action text not null,
-	window_start timestamptz not null,
-	hits integer not null,
-	primary key (user_id, action)
-);
 
 create function private.round_duration(p_preset text)
 returns interval
@@ -51,27 +40,6 @@ as $$
 		else c.duration_normal
 	end
 	from private.round_config c;
-$$;
-
-create function private.hit_rate_limit(p_user uuid, p_action text, p_limit integer, p_window interval)
-returns void
-language plpgsql
-set search_path = ''
-as $$
-declare
-	v_hits integer;
-begin
-	insert into private.rate_limits as r (user_id, action, window_start, hits)
-	values (p_user, p_action, now(), 1)
-	on conflict (user_id, action) do update set
-		window_start = case when r.window_start <= now() - p_window then now() else r.window_start end,
-		hits = case when r.window_start <= now() - p_window then 1 else r.hits + 1 end
-	returning hits into v_hits;
-
-	if v_hits > p_limit then
-		raise exception 'rate_limited' using errcode = 'P0001';
-	end if;
-end;
 $$;
 
 -- ===========================================================================
@@ -109,7 +77,7 @@ returns void language plpgsql set search_path = '' as $$ begin end $$;
 -- ---------------------------------------------------------------------------
 -- Kirim kandidat. O(log n).
 -- ---------------------------------------------------------------------------
-create function public.submit_candidate(p_round_id uuid, p_body text, p_process jsonb default null)
+create function public.submit_candidate(p_round_id uuid, p_body text, p_process jsonb)
 returns uuid
 language plpgsql
 security definer
@@ -122,6 +90,7 @@ declare
 	v_mode text;
 	v_story_status text;
 	v_body text;
+	v_process jsonb;
 	v_id uuid;
 begin
 	if v_uid is null then
@@ -132,14 +101,9 @@ begin
 	end if;
 
 	select * into v_cfg from private.round_config;
-	v_body := regexp_replace(replace(coalesce(p_body, ''), E'\r\n', E'\n'), '^\s+|\s+$', '', 'g');
-	if char_length(v_body) not between v_cfg.body_min and v_cfg.body_max then
-		raise exception 'invalid_length' using errcode = '22023';
-	end if;
-	if p_process is not null
-		and (jsonb_typeof(p_process) <> 'object' or octet_length(p_process::text) > 1000) then
-		raise exception 'invalid_process' using errcode = '22023';
-	end if;
+	-- Aturan isi dan catatan proses sama dengan cerita solo (WP-03).
+	v_body := private.clean_paragraph(p_body);
+	v_process := private.clean_process(p_process);
 
 	select * into v_round from public.rounds r where r.id = p_round_id for update;
 	if not found then
@@ -156,11 +120,11 @@ begin
 		raise exception 'round_closed' using errcode = 'P0001';
 	end if;
 
-	perform private.hit_rate_limit(v_uid, 'submit_candidate', v_cfg.submit_limit, v_cfg.submit_window);
+	perform private.hit_rate_limit('submit_candidate', v_cfg.submit_limit, v_cfg.submit_window);
 
 	begin
 		insert into public.candidates (round_id, author_id, body, process_json)
-		values (p_round_id, v_uid, v_body, p_process)
+		values (p_round_id, v_uid, v_body, v_process)
 		returning id into v_id;
 	exception when unique_violation then
 		raise exception 'candidate_exists' using errcode = '23505';
@@ -659,7 +623,8 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Hak akses. Skema private sudah tertutup; execute dicabut juga sebagai lapis kedua.
 -- ---------------------------------------------------------------------------
-revoke all on private.round_config, private.rate_limits from public, anon, authenticated;
+alter table private.round_config enable row level security;
+revoke all on private.round_config from public, anon, authenticated;
 revoke execute on all functions in schema private from public, anon, authenticated;
 
 revoke execute on function
