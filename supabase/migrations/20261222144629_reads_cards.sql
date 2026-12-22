@@ -493,3 +493,39 @@ revoke all on function
 	private.read_gate(uuid, uuid),
 	private.assert_read_gate(uuid, uuid)
 	from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Sambungan ke ronde (WP-04). Hook dipanggil di dalam transaksi submit_candidate dan cast_vote,
+-- jadi galat di sini membatalkan kandidat atau suaranya. Pemegang estafet yang memilih pemenang
+-- (pick_winner) dan alat /dev tidak lewat gerbang ini.
+-- ---------------------------------------------------------------------------
+create or replace function private.hook_candidate_submitted(p_candidate_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+	v_story uuid;
+	v_author uuid;
+begin
+	select r.story_id, c.author_id into v_story, v_author
+	from public.candidates c
+	join public.rounds r on r.id = c.round_id
+	where c.id = p_candidate_id;
+	perform private.assert_read_gate(v_story, v_author);
+	-- HOOK WP-07 (klaim thread), WP-08 (tinta -10).
+end;
+$$;
+
+create or replace function private.hook_vote_cast(p_round_id uuid, p_voter_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+	perform private.assert_read_gate(
+		(select r.story_id from public.rounds r where r.id = p_round_id), p_voter_id
+	);
+	-- HOOK WP-08 (tinta +3, batas harian).
+end;
+$$;

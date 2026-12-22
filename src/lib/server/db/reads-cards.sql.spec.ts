@@ -1,22 +1,14 @@
 /**
  * Test SQL WP-06 (reads, record_reads, gerbang membaca, kartu) terhadap Postgres LOKAL di Docker.
- * Dilewati kalau container-nya tidak ada (mis. di CI). Tidak pernah menyentuh Supabase cloud.
- *
- *   docker run -d --name naratia-wp06-db -e POSTGRES_PASSWORD=postgres -p 55406:5432 \
- *     public.ecr.aws/supabase/postgres:17.12.0.000
- *   pnpm run test:unit --run reads-cards
- *
- * Nama container bisa diganti lewat NARATIA_TEST_DB_CONTAINER. Migrasi diterapkan otomatis kalau
- * database masih kosong. Setelah migrasi berubah, buat ulang container-nya.
+ * Siapkan dulu: `bash supabase/tests/local-db.sh up`. Tanpa container itu (misalnya di CI) semua
+ * test dilewati. Tidak pernah menyentuh Supabase cloud.
  */
 import { execFile, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { minReadMs } from '../../reading/timing';
 
-const container = process.env.NARATIA_TEST_DB_CONTAINER ?? 'naratia-wp06-db';
+const container = 'naratia-wp04-db';
 
 function available(): boolean {
 	try {
@@ -50,7 +42,7 @@ function psql(script: string): Promise<string> {
 const lit = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const asUser = (uid: string | null, sql: string) => `
 set role ${uid ? 'authenticated' : 'anon'};
-select set_config('request.jwt.claim.sub', ${lit(uid ?? '')}, false) \\g /dev/null
+select set_config('request.jwt.claims', ${lit(uid ? JSON.stringify({ sub: uid }) : '')}, false) \\g /dev/null
 ${sql};`;
 const run = (uid: string | null, sql: string) => psql(asUser(uid, sql));
 
@@ -95,14 +87,6 @@ const save = (uid: string | null, paragraph: string, start: number, end: number)
 
 describe.skipIf(!available())('WP-06 SQL', { timeout: 60_000 }, () => {
 	beforeAll(async () => {
-		if ((await psql(`select to_regclass('public.stories') is null`)) === 't') {
-			const dir = join(process.cwd(), 'supabase', 'migrations');
-			for (const file of readdirSync(dir)
-				.filter((f) => f.endsWith('.sql'))
-				.sort()) {
-				await psql(`begin;\n${readFileSync(join(dir, file), 'utf8')}\n;commit;`);
-			}
-		}
 		const all = [...Object.values(users), noProfile];
 		await psql(`
 			insert into auth.users (id, email) values ${all.map((id) => `('${id}', '${id}@uji.test')`).join(',')};

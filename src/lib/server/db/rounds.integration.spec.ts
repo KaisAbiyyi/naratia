@@ -85,10 +85,27 @@ async function newStory(
 	return { story, round };
 }
 
-const submit = (user: User | null, round: string, body = BODY) =>
+/** Gerbang membaca (WP-06) diuji di blok sendiri; di test lain semua paragraf dianggap terbaca. */
+const readAll = (user: User | null, round: string) =>
+	user
+		? `insert into public.reads (user_id, paragraph_id, story_id, dwell_ms)
+			select '${user.id}', p.id, p.story_id, 60000
+			from public.rounds r join public.paragraphs p on p.story_id = r.story_id
+			where r.id = '${round}' on conflict do nothing;\n`
+		: '';
+
+const submitUnread = (user: User | null, round: string, body = BODY) =>
 	run(user, `select public.submit_candidate('${round}', '${body}', '${PROCESS}');`);
-const vote = (user: User | null, round: string, candidate: string) =>
+const voteUnread = (user: User | null, round: string, candidate: string) =>
 	run(user, `select public.cast_vote('${round}', '${candidate}');`);
+const submit = (user: User | null, round: string, body = BODY) =>
+	sql(
+		readAll(user, round) +
+			as(user) +
+			`select public.submit_candidate('${round}', '${body}', '${PROCESS}');`
+	);
+const vote = (user: User | null, round: string, candidate: string) =>
+	sql(readAll(user, round) + as(user) + `select public.cast_vote('${round}', '${candidate}');`);
 const pick = (user: User | null, round: string, candidate: string) =>
 	run(user, `select public.pick_winner('${round}', '${candidate}');`);
 const close = (round: string, user: User | null = null) =>
@@ -356,7 +373,7 @@ describe.skipIf(!available)('WP-04 ronde (Postgres lokal)', { timeout: 60_000 },
 			await sql(
 				`update public.rounds set closes_at = now() + interval '2 seconds' where id = '${s.round}';`
 			);
-			const voting = sql(`${as(citra)}begin;
+			const voting = sql(`${readAll(citra, s.round)}${as(citra)}begin;
 				select public.cast_vote('${s.round}', '${b}');
 				select pg_sleep(3);
 				commit;`);
@@ -402,7 +419,7 @@ describe.skipIf(!available)('WP-04 ronde (Postgres lokal)', { timeout: 60_000 },
 
 		it('tanpa sesi atau tanpa profil ditolak', async () => {
 			const ghost: User = { id: randomUUID(), name: 'hantu', test: false };
-			await expect(submit(ghost, s.round)).rejects.toThrow('profile_required');
+			await expect(submitUnread(ghost, s.round)).rejects.toThrow('profile_required');
 			await expect(
 				sql(
 					`set role authenticated; select public.submit_candidate('${s.round}', '${BODY}', '${PROCESS}');`
@@ -452,6 +469,21 @@ describe.skipIf(!available)('WP-04 ronde (Postgres lokal)', { timeout: 60_000 },
 			await expire(s.round);
 			await expect(submit(budi, s.round)).rejects.toThrow('round_closed');
 			await expect(vote(citra, s.round, a)).rejects.toThrow('round_closed');
+		});
+
+		it('gerbang membaca: pilih dan kirim terkunci sampai semua paragraf terbaca', async () => {
+			const s = await newStory();
+			const c = await submit(ani, s.round);
+			await expect(submitUnread(budi, s.round)).rejects.toThrow('reading_incomplete');
+			await expect(voteUnread(budi, s.round, c)).rejects.toThrow('reading_incomplete');
+			// Galat membatalkan semuanya: tidak ada kandidat, hitungan, atau suara yang tersisa.
+			expect((await rounds(s.story))[0].candidate_count).toBe(1);
+			expect(await sql(`select count(*) from public.votes where round_id = '${s.round}';`)).toBe(
+				'0'
+			);
+			await vote(budi, s.round, c);
+			// Penulis pembuka tidak perlu "membaca" paragrafnya sendiri.
+			await submitUnread(holder, s.round);
 		});
 
 		it('kiriman dibatasi per jam', async () => {

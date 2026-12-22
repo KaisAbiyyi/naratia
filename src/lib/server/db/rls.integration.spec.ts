@@ -25,7 +25,8 @@ const WRITE_TABLES = [
 	'paragraphs',
 	'rounds',
 	'candidates',
-	'votes'
+	'votes',
+	'cards'
 ] as const;
 const ZERO = '00000000-0000-0000-0000-000000000000';
 
