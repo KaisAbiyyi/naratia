@@ -159,7 +159,10 @@ export const rounds = pgTable(
 			.default('open'),
 		/** Penghitung kandidat aktif, diperbarui oleh fungsi tulis. */
 		candidateCount: integer('candidate_count').notNull().default(0),
-		winnerCandidateId: uuid('winner_candidate_id')
+		winnerCandidateId: uuid('winner_candidate_id'),
+		// WP-04: ronde sudah diperpanjang karena tanpa suara; batas waktu pemegang estafet memilih.
+		voteExtended: boolean('vote_extended').notNull().default(false),
+		pickUntil: timestamp('pick_until', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('rounds_story_number_key').on(t.storyId, t.number),

@@ -40,3 +40,9 @@ select private.seed_sample();
 
 Panel `/dev` (tab **Akun uji**) berisi tombol masuk sebagai akun uji dan **Reset data contoh**. Reset hanya
 berjalan kalau `dev_tools` menyala di database dan pemanggilnya akun uji (`app_metadata.test_account`).
+
+## Test fungsi SQL (lokal)
+
+`bash supabase/tests/local-db.sh up` membuat Postgres sekali pakai di Docker (port 55404), menerapkan
+semua migrasi, lalu `pnpm run test:unit --run` ikut menjalankan test ronde. Tanpa container itu test
+tersebut dilewati. Bersihkan dengan `bash supabase/tests/local-db.sh down`.
