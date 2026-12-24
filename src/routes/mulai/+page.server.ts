@@ -21,6 +21,8 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const username = normalizeUsername(formText(form, 'username'));
 		const next = safeNext(formText(form, 'next'));
+		// Nama yang sudah ada tidak boleh tertimpa, misalnya oleh form lama yang dikirim ulang.
+		if (locals.viewer.username) redirect(303, next);
 
 		const error = usernameError(username);
 		if (error) return fail(400, { username, error });

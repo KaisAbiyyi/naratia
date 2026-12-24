@@ -33,19 +33,24 @@ export function createIsolatedClient(): Supabase | null {
 	});
 }
 
-/** Daftar provider login yang aktif di Supabase (misalnya Google), di-cache 5 menit. */
+/**
+ * Daftar provider login yang aktif di Supabase (misalnya Google). Jawaban yang berhasil di-cache
+ * 5 menit. Kegagalan tidak di-cache, supaya gangguan sesaat tidak menyembunyikan tombol Google.
+ */
 let providerCache: { at: number; google: boolean } | undefined;
 export async function enabledProviders(fetchFn: typeof fetch): Promise<{ google: boolean }> {
 	if (!PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_PUBLISHABLE_KEY) return { google: false };
 	if (providerCache && Date.now() - providerCache.at < 5 * 60_000) return providerCache;
 	try {
 		const res = await fetchFn(`${PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
-			headers: { apikey: PUBLIC_SUPABASE_PUBLISHABLE_KEY }
+			headers: { apikey: PUBLIC_SUPABASE_PUBLISHABLE_KEY },
+			signal: AbortSignal.timeout(2000)
 		});
+		if (!res.ok) return { google: false };
 		const body = (await res.json()) as { external?: { google?: boolean } };
 		providerCache = { at: Date.now(), google: body.external?.google === true };
+		return providerCache;
 	} catch {
-		providerCache = { at: Date.now(), google: false };
+		return { google: false };
 	}
-	return providerCache;
 }

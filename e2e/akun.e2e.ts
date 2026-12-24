@@ -55,6 +55,7 @@ test.describe('Akun uji (butuh DEV_TEST_PASSWORD)', () => {
 
 	test('masuk sebagai lentera, lihat menu profil, lalu keluar', async ({ page }) => {
 		await loginAs(page, 'lentera');
+		await expect(page.getByText(/\. Hari ke-3 beruntun menulis\./)).toBeVisible();
 
 		await page.getByRole('button', { name: /^Profil lentera/ }).click();
 		const menu = page.locator('[popover]:popover-open');
@@ -107,5 +108,18 @@ test.describe('Akun uji (butuh DEV_TEST_PASSWORD)', () => {
 		await expect(page.getByRole('button', { name: /Mercusuar Pulau Garam/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: /Pasar Malam Terakhir/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: /Kota yang Lupa Hujan/ })).toBeVisible();
+	});
+});
+
+test.describe('Tautan email', () => {
+	test('token_hash baru dipakai setelah tombol diketuk, dan token palsu ditolak', async ({
+		page
+	}) => {
+		test.skip(!process.env.PUBLIC_SUPABASE_URL, 'Butuh env Supabase.');
+		await page.goto('/auth/callback?token_hash=palsu&type=email&next=%2Fprofil');
+		await expect(page).toHaveURL(/\/auth\/konfirmasi/);
+		await page.getByRole('button', { name: 'Lanjutkan masuk' }).click();
+		await expect(page).toHaveURL(/\/masuk\?galat=tautan&next=%2Fprofil/);
+		await expect(page.getByRole('alert')).toContainText('browser');
 	});
 });

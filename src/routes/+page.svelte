@@ -5,6 +5,7 @@
 
 	let { data }: PageProps = $props();
 	const feed = $derived(data.feed);
+	const streak = $derived(data.viewer ? ` Hari ke-${data.streakDays} beruntun menulis.` : '');
 
 	const soon = () => toast.show('Halaman cerita sedang disiapkan. Segera bisa dibaca di sini.');
 </script>
@@ -17,7 +18,7 @@
 <div class="home">
 	<header class="intro">
 		<h1 class="visually-hidden">Beranda</h1>
-		<p class="hello">{data.greeting}. Hari ke-{data.streakDays} beruntun menulis.</p>
+		<p class="hello">{data.greeting}.{streak}</p>
 	</header>
 
 	{#if feed}
