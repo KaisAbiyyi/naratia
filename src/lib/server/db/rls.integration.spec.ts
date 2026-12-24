@@ -8,12 +8,15 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { loadEnv } from 'vite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const env = { ...loadEnv('', process.cwd(), ''), ...process.env };
 const url = env.PUBLIC_SUPABASE_URL;
 const key = env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const password = env.DEV_TEST_PASSWORD;
+
+// Satu test bisa berisi beberapa permintaan berurutan ke Singapura; dari runner CI itu lebih dari 5 detik.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const configured = Boolean(url && key);
 const canLogin = configured && Boolean(password);
