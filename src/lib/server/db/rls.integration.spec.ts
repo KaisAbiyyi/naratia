@@ -18,16 +18,19 @@ const password = env.DEV_TEST_PASSWORD;
 const configured = Boolean(url && key);
 const canLogin = configured && Boolean(password);
 
-const WRITE_TABLES = [
-	'profiles',
-	'stories',
-	'chapters',
-	'paragraphs',
-	'rounds',
-	'candidates',
-	'votes'
-] as const;
 const ZERO = '00000000-0000-0000-0000-000000000000';
+/** Setiap tabel dengan satu kolom uuid miliknya (`votes` tidak punya `id`). */
+const WRITE_TABLES = [
+	['profiles', 'id'],
+	['stories', 'id'],
+	['chapters', 'id'],
+	['paragraphs', 'id'],
+	['rounds', 'id'],
+	['candidates', 'id'],
+	['votes', 'round_id']
+] as const;
+/** Kode Postgres insufficient_privilege. */
+const DENIED = '42501';
 
 const newClient = () =>
 	createClient(url!, key!, {
@@ -44,11 +47,22 @@ async function signedIn(username: string): Promise<SupabaseClient> {
 	return client;
 }
 
-/** Penolakan bisa berupa galat izin, atau 0 baris terpengaruh (RLS menyaring semuanya). */
-async function expectNoWrite(result: PromiseLike<{ error: unknown; data: unknown }>) {
-	const { error, data } = await result;
-	const rows = Array.isArray(data) ? data.length : 0;
-	expect(Boolean(error) || rows === 0).toBe(true);
+/**
+ * Tulis harus ditolak karena izin, bukan karena galat lain (kolom wajib, baris tidak ada).
+ * Database ini dipakai bersama: kalau ternyata lolos, ZERO membuatnya tidak mengubah apa pun
+ * (INSERT gagal di kolom wajib atau foreign key, UPDATE/DELETE tidak kena baris).
+ * Tanpa `.select()`, supaya penolakan tidak datang dari hak baca kolom.
+ */
+async function expectDenied(client: SupabaseClient, table: string, column: string) {
+	const row = { [column]: ZERO };
+	const results = {
+		insert: await client.from(table).insert(row),
+		update: await client.from(table).update(row).eq(column, ZERO),
+		delete: await client.from(table).delete().eq(column, ZERO)
+	};
+	for (const [action, { error }] of Object.entries(results)) {
+		expect(error?.code, `${action} ${table}`).toBe(DENIED);
+	}
 }
 
 describe.skipIf(!configured)('RLS: tamu (anon)', () => {
@@ -68,14 +82,8 @@ describe.skipIf(!configured)('RLS: tamu (anon)', () => {
 		expect(data?.length).toBeGreaterThan(0);
 	});
 
-	it.each(WRITE_TABLES)('tidak bisa INSERT ke %s', async (table) => {
-		const { error } = await anon.from(table).insert({ id: ZERO });
-		expect(error).not.toBeNull();
-	});
-
-	it.each(WRITE_TABLES)('tidak bisa UPDATE atau DELETE di %s', async (table) => {
-		await expectNoWrite(anon.from(table).update({ id: ZERO }).eq('id', ZERO).select());
-		await expectNoWrite(anon.from(table).delete().eq('id', ZERO).select());
+	it.each(WRITE_TABLES)('tidak bisa INSERT, UPDATE, atau DELETE di %s', async (table, column) => {
+		await expectDenied(anon, table, column);
 	});
 
 	it('tidak bisa memanggil fungsi tulis atau fungsi dev', async () => {
@@ -110,41 +118,8 @@ describe.skipIf(!canLogin)('RLS: pengguna yang sudah masuk', () => {
 		lentera = await signedIn('lentera');
 	});
 
-	it('tetap TIDAK bisa menulis langsung ke paragraf, ronde, kandidat, atau suara', async () => {
-		const { data: para } = await lentera
-			.from('paragraphs')
-			.select('id, story_id, chapter_id')
-			.limit(1);
-		const p = para![0];
-		const { data: me } = await lentera.auth.getUser();
-		const uid = me.user!.id;
-
-		// Menyelipkan paragraf atas nama sendiri.
-		const insert = await lentera.from('paragraphs').insert({
-			story_id: p.story_id,
-			chapter_id: p.chapter_id,
-			idx: 9999,
-			author_id: uid,
-			body: 'Paragraf selundupan.'
-		});
-		expect(insert.error).not.toBeNull();
-
-		// Mengubah atau menghapus paragraf milik sendiri.
-		await expectNoWrite(
-			lentera.from('paragraphs').update({ body: 'diubah' }).eq('author_id', uid).select()
-		);
-		await expectNoWrite(lentera.from('paragraphs').delete().eq('author_id', uid).select());
-
-		// Memberi suara tanpa lewat fungsi.
-		const vote = await lentera
-			.from('votes')
-			.insert({ round_id: ZERO, voter_id: uid, candidate_id: ZERO });
-		expect(vote.error).not.toBeNull();
-
-		// Mengangkat diri jadi pemegang estafet.
-		await expectNoWrite(
-			lentera.from('rounds').update({ holder_id: uid }).eq('status', 'open').select()
-		);
+	it.each(WRITE_TABLES)('tetap TIDAK bisa menulis langsung ke %s', async (table, column) => {
+		await expectDenied(lentera, table, column);
 	});
 
 	it('hanya bisa melihat suara sendiri, dan tetap tidak bisa membaca author_id kandidat', async () => {
