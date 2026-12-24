@@ -17,6 +17,12 @@ jobs:
     name: Lint, typecheck, unit test, e2e
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Dua nilai pertama bersifat publik (juga dikirim ke setiap browser), aman ada di repo.
+      PUBLIC_SUPABASE_URL: https://mpufaqbuirilrhrhbcmo.supabase.co
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_eDQTp1NmiCkojM13lGLsCg_3MUREyAx
+      # Rahasia. Kosong di PR dari fork: test yang butuh login dilewati. Selain itu wajib diisi.
+      DEV_TEST_PASSWORD: ${{ secrets.DEV_TEST_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,6 +50,17 @@ jobs:
 
       - name: E2E (build + Playwright)
         run: pnpm run test:e2e
+
+      # Tanpa secret ini test login dilewati diam-diam. Diletakkan di akhir supaya cek lain tetap jalan.
+      - name: Pastikan test login tidak dilewati
+        if: >-
+          !cancelled() && (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        run: |
+          if [ -z "$DEV_TEST_PASSWORD" ]; then
+            echo "::error::DEV_TEST_PASSWORD kosong, jadi test login dilewati. Isi secret repo DEV_TEST_PASSWORD (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
 
       - name: Upload Playwright report
         if: failure()
