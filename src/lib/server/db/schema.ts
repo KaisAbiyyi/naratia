@@ -78,6 +78,8 @@ export const stories = pgTable(
 	},
 	(t) => [
 		uniqueIndex('stories_slug_key').on(t.slug),
+		// "Ceritaku" di profil.
+		index('stories_creator_updated_idx').on(t.createdBy, t.updatedAt.desc().nullsFirst()),
 		index('stories_status_updated_idx').on(t.status, t.updatedAt.desc()),
 		// Beranda: semua status, terbaru dulu. Urutan null harus sama dengan `updated_at DESC` di query.
 		index('stories_updated_idx').on(t.updatedAt.desc().nullsFirst()),
@@ -159,7 +161,10 @@ export const rounds = pgTable(
 			.default('open'),
 		/** Penghitung kandidat aktif, diperbarui oleh fungsi tulis. */
 		candidateCount: integer('candidate_count').notNull().default(0),
-		winnerCandidateId: uuid('winner_candidate_id')
+		winnerCandidateId: uuid('winner_candidate_id'),
+		// WP-04: ronde sudah diperpanjang karena tanpa suara; batas waktu pemegang estafet memilih.
+		voteExtended: boolean('vote_extended').notNull().default(false),
+		pickUntil: timestamp('pick_until', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('rounds_story_number_key').on(t.storyId, t.number),
@@ -199,6 +204,10 @@ export const candidates = pgTable(
 	(t) => [
 		index('candidates_round_created_idx').on(t.roundId, t.createdAt),
 		index('candidates_author_idx').on(t.authorId),
+		// Satu kandidat aktif per penulis per ronde.
+		uniqueIndex('candidates_one_active_per_author')
+			.on(t.roundId, t.authorId)
+			.where(sql`${t.status} = 'active'`),
 		check('candidates_body_length', sql`char_length(${t.body}) between 1 and 2000`),
 		check('candidates_status_check', sql`${t.status} in ('active', 'disqualified', 'won', 'lost')`),
 		readableByAll('candidates')
@@ -230,5 +239,68 @@ export const votes = pgTable(
 			to: authenticatedRole,
 			using: sql`${t.voterId} = (select auth.uid())`
 		})
+	]
+).enableRLS();
+
+// --- WP-06 · Gerbang membaca & kartu kutipan ---------------------------------
+// Penghitung baca per cerita dan "jam baca" ada di skema `private` (migrasi reads_cards).
+
+/** Hanya pemiliknya yang bisa membaca barisnya. Tulis hanya lewat fungsi. */
+const readableByOwner = (table: string) =>
+	pgPolicy(`${table}_select_own`, {
+		for: 'select',
+		to: authenticatedRole,
+		using: sql`"user_id" = (select auth.uid())`
+	});
+
+export const reads = pgTable(
+	'reads',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		/** Salinan paragraphs.story_id, dipakai penghitung baca per cerita. */
+		storyId: uuid('story_id').notNull(),
+		/** 0 untuk paragraf tulisan sendiri (ditandai otomatis). */
+		dwellMs: integer('dwell_ms').notNull(),
+		readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ name: 'reads_pkey', columns: [t.userId, t.paragraphId] }),
+		index('reads_paragraph_idx').on(t.paragraphId, t.userId),
+		check('reads_dwell_range', sql`${t.dwellMs} between 0 and 3600000`),
+		readableByOwner('reads')
+	]
+).enableRLS();
+
+export const cards = pgTable(
+	'cards',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		/** Offset dalam satuan UTF-16 (sama dengan indeks string JavaScript), [start, end). */
+		startOffset: integer('start_offset').notNull(),
+		endOffset: integer('end_offset').notNull(),
+		/** Diambil server dari isi paragraf, tidak pernah dari klien. */
+		snapshot: text('snapshot').notNull(),
+		value: integer('value').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('cards_user_range_key').on(t.userId, t.paragraphId, t.startOffset, t.endOffset),
+		index('cards_user_created_idx').on(t.userId, t.createdAt),
+		index('cards_paragraph_user_idx').on(t.paragraphId, t.userId),
+		check('cards_offsets_check', sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`),
+		check('cards_snapshot_length', sql`char_length(${t.snapshot}) between 1 and 1000`),
+		check('cards_value_check', sql`${t.value} >= 1`),
+		readableByOwner('cards')
 	]
 ).enableRLS();

@@ -8,11 +8,11 @@
 | WP | Judul | Milestone | Mode | Lingkungan | Bergantung | Status |
 |---|---|---|---|---|---|---|
 | 01 | Fondasi SvelteKit & deploy | M0 | Single | Cloud + Pemilik | – | Selesai |
-| 02 | Supabase, auth, skema inti & data contoh | M0 | Single kuat | Cloud + Pemilik | 01 | Review |
-| 03 | Baca & tulis cerita (solo) | M1 | Orkestrasi | Cloud | 02 | Backlog |
-| 04 | Ronde, suara & penutupan ronde | M1 | Orkestrasi | Cloud | 03 | Backlog |
+| 02 | Supabase, auth, skema inti & data contoh | M0 | Single kuat | Cloud + Pemilik | 01 | Selesai |
+| 03 | Baca & tulis cerita (solo) | M1 | Orkestrasi | Cloud | 02 | Review |
+| 04 | Ronde, suara & penutupan ronde | M1 | Orkestrasi | Cloud | 03 | Review |
 | 05 | Pemegang estafet, bab & cerita tidur | M1 | Single | Cloud | 04 | Backlog |
-| 06 | Gerbang membaca & kartu kutipan | M2 | Single | Cloud | 04 | Backlog |
+| 06 | Gerbang membaca & kartu kutipan | M2 | Single | Cloud | 04 | Review |
 | 07 | Threads | M2 | Orkestrasi | Cloud | 06 | Backlog |
 | 08 | Tinta & ledger | M3 | Single kuat | Cloud | 07 | Backlog |
 | 09 | Continuity Cop | M3 | Orkestrasi | Cloud | 08 | Backlog |
@@ -201,6 +201,7 @@ Catatan urutan: ledger tinta (WP-08) sengaja dikerjakan sebelum Continuity Cop (
   - Sprint 10 menit di editor beserta bonusnya. Badge proses dirapikan.
   - Rate limit untuk kirim kandidat dan keberatan.
   - PWA: manifest, ikon, service worker untuk membaca offline.
+- **Catatan progres:** Bagian PWA dasar (manifest, ikon, service worker baca offline) dan rate limit kirim kandidat sudah masuk di branch `wp/06-membaca-kartu`. Sprint 10 menit dan rate limit keberatan belum dikerjakan, jadi status tetap Backlog.
 - **Cek di aplikasi:**
   1. Pasang aplikasi ke layar utama HP.
   2. Matikan internet. Cerita yang pernah dibuka tetap bisa dibaca.

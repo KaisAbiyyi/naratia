@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { needsOnboarding } from '#lib/auth/guard.ts';
+import { VIEWER_HEADER, viewerTag } from '#lib/pwa/cache-policy.ts';
 import { createRequestClient } from '#lib/server/supabase.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -39,8 +40,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, `/mulai?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
 	}
 
-	return resolve(event, {
+	const response = await resolve(event, {
 		filterSerializedResponseHeaders: (name) =>
 			name === 'content-range' || name === 'x-supabase-api-version'
 	});
+	// Service worker memakai penanda ini supaya halaman tersimpan tidak terbawa ke akun lain.
+	response.headers.set(VIEWER_HEADER, viewerTag(viewer?.id));
+	return response;
 };

@@ -22,7 +22,7 @@ const configured = Boolean(url && key);
 const canLogin = configured && Boolean(password);
 
 const ZERO = '00000000-0000-0000-0000-000000000000';
-/** Setiap tabel dengan satu kolom uuid miliknya (`votes` tidak punya `id`). */
+/** Setiap tabel dengan satu kolom uuid miliknya (`votes` dan `reads` tidak punya `id`). */
 const WRITE_TABLES = [
 	['profiles', 'id'],
 	['stories', 'id'],
@@ -30,7 +30,9 @@ const WRITE_TABLES = [
 	['paragraphs', 'id'],
 	['rounds', 'id'],
 	['candidates', 'id'],
-	['votes', 'round_id']
+	['votes', 'round_id'],
+	['reads', 'paragraph_id'],
+	['cards', 'id']
 ] as const;
 /** Kode Postgres insufficient_privilege. */
 const DENIED = '42501';

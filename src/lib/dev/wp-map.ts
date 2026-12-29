@@ -66,7 +66,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-02',
 		title: 'Supabase, auth, skema inti & data contoh',
 		milestone: 'M0',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Buka /masuk, isi emailmu, lalu ketuk tautan di email. Setelah itu pilih nama pena (login Google menyusul setelah diaktifkan).',
@@ -90,22 +90,44 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-03',
 		title: 'Baca & tulis cerita (solo)',
 		milestone: 'M1',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Buat cerita solo, lalu tulis 2 paragraf lanjutan.' },
-			{ text: 'Coba paste ke editor. Ditolak dengan pesan.' },
-			{ text: 'Buka cerita di HP. Setiap paragraf punya nama, waktu, dan badge proses.' }
+			{
+				text: 'Masuk sebagai akun uji, ketuk Tulis cerita baru, buat cerita solo, lalu tulis 2 paragraf lanjutan.',
+				href: '/cerita/baru'
+			},
+			{
+				text: 'Coba tempel (paste) atau seret teks ke editor. Ditolak dengan pesan.',
+				href: '/cerita/baru'
+			},
+			{
+				text: 'Buka ceritanya di HP. Setiap paragraf punya nomor ¶, nama, waktu, dan badge proses.',
+				href: '/profil'
+			},
+			{
+				text: 'Di Beranda, ketuk Mercusuar Pulau Garam. Narasinya terbuka dengan pemisah bab.',
+				href: '/cerita/mercusuar-pulau-garam'
+			}
 		]
 	},
 	{
 		id: 'WP-04',
 		title: 'Ronde, suara & penutupan ronde',
 		milestone: 'M1',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Dengan 3 akun uji: kirim 2 kandidat, beri suara, tutup ronde lewat /dev.' },
-			{ text: 'Ronde dengan 1 kandidat tanpa suara otomatis diterima.' },
-			{ text: 'Ronde dengan 2 kandidat tanpa suara diperpanjang, lalu pemenangnya diundi.' }
+			{
+				text: 'Buat cerita kolaborasi sebagai kamu_uji. Kirim kandidat dari lentera dan ombak, beri suara dari kamu_uji, lalu tutup rondenya di /dev. Pemenang masuk narasi dengan namanya.',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Ronde dengan 1 kandidat tanpa suara: tutup lewat /dev. Kandidatnya otomatis diterima.',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Mercusuar Pulau Garam: 2 kandidat dan pemegang estafet ikut menulis. Tutup sekali, ronde diperpanjang. Tutup lagi, pemenangnya diundi.',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			}
 		]
 	},
 	{
@@ -123,11 +145,20 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-06',
 		title: 'Gerbang membaca & kartu kutipan',
 		milestone: 'M2',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Sebagai akun baru, tombol Pilih terkunci dengan tulisan "0/6".' },
-			{ text: 'Gulir pelan, tombol terbuka. Gulir cepat tidak dihitung sebagai membaca.' },
-			{ text: 'Simpan kartu di HP (ketuk) dan di desktop (blok teks).' }
+			{
+				text: 'Masuk sebagai kamu_uji, buka tab Ronde. Tombol Pilih terkunci dengan tulisan 0/6.',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			},
+			{
+				text: 'Gulir narasinya pelan sampai habis, lalu buka lagi tab Ronde: tombol Pilih terbuka. Gulir cepat sekali lewat tidak dihitung.',
+				href: '/cerita/mercusuar-pulau-garam'
+			},
+			{
+				text: 'Simpan kartu: di HP ketuk satu kalimat, di desktop blok teks lalu Simpan kutipan. Kalimatnya menyala kuning dan jumlah kartu di atas bertambah.',
+				href: '/cerita/mercusuar-pulau-garam'
+			}
 		]
 	},
 	{
