@@ -39,10 +39,13 @@ test.describe('Membaca dan kartu kutipan', () => {
 		}
 		await expect(page.getByText(/paragraf terbaca/)).toHaveCount(0);
 
-		// Kartu: ketuk kalimat di HP, blok teks di desktop.
+		// Kartu: ketuk kalimat di HP (¶1), blok teks di desktop (¶3) supaya nilai kartu
+		// tidak saling memengaruhi saat proyek hp dan desktop berjalan paralel.
+		const quoteIdx = phone ? 1 : 3;
+		const quoteValue = 3 + (6 - quoteIdx);
 		const cards = (n: number) => page.getByRole('button', { name: `${n} kartu kutipan` });
 		await expect(cards(0)).toBeVisible();
-		const text = page.locator('#p-1 .text');
+		const text = page.locator(`#p-${quoteIdx} .text`);
 		await text.scrollIntoViewIfNeeded();
 		if (phone) {
 			await text.getByText('Raka tiba di Pulau Garam').click();
@@ -56,12 +59,16 @@ test.describe('Membaca dan kartu kutipan', () => {
 			await expect(page.getByText(/tidak bisa disalin/)).toBeVisible();
 			await page.getByRole('button', { name: 'Simpan kutipan' }).click();
 		}
-		await expect(page.getByText(/Kartu tersimpan dari ¶1 · nilai 8/)).toBeVisible();
+		await expect(
+			page.getByText(new RegExp(`Kartu tersimpan dari ¶${quoteIdx} · nilai ${quoteValue}`))
+		).toBeVisible();
 		await expect(text.locator('.carded')).toHaveCount(1);
 
 		await cards(1).click();
 		const sheet = page.getByRole('dialog', { name: 'Kartu kutipan' });
-		await expect(sheet.getByRole('link', { name: 'Mercusuar Pulau Garam ¶1' })).toBeVisible();
+		await expect(
+			sheet.getByRole('link', { name: `Mercusuar Pulau Garam ¶${quoteIdx}` })
+		).toBeVisible();
 		await sheet.getByRole('button', { name: /^Hapus kartu/ }).click();
 		await expect(sheet.getByText('Belum ada kartu.')).toBeVisible();
 		await page.keyboard.press('Escape');

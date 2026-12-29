@@ -221,7 +221,7 @@
 	.readbar {
 		/* Menempel di bawah app bar supaya kemajuan terlihat selama membaca. */
 		position: sticky;
-		top: 66px;
+		top: calc(66px + env(safe-area-inset-top, 0px));
 		z-index: 5;
 		padding: 8px 0;
 		background: var(--bg);
