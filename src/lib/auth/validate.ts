@@ -43,3 +43,10 @@ export function formText(form: FormData, key: string): string {
 	const value = form.get(key);
 	return typeof value === 'string' ? value : '';
 }
+
+/** Jenis token pada tautan email yang boleh dipakai untuk masuk atau mendaftar. */
+const EMAIL_OTP_TYPES = ['email', 'magiclink', 'signup'] as const;
+
+export function emailOtpType(raw: unknown): (typeof EMAIL_OTP_TYPES)[number] | null {
+	return EMAIL_OTP_TYPES.find((type) => type === raw) ?? null;
+}

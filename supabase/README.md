@@ -25,6 +25,29 @@ dipakai lokal, Preview, dan Production. Database Production terpisah dibuat sebe
 5. Perbarui `src/lib/supabase/database.types.ts` (Supabase MCP `generate_typescript_types`).
 6. Jalankan `get_advisors` (security) dan pastikan tidak ada temuan baru.
 
+## Tautan email (diatur pemilik di dashboard)
+
+Template bawaan memakai `{{ .ConfirmationURL }}` (PKCE), yang hanya berhasil di browser tempat tautan
+diminta. Supaya tautan bisa dibuka di browser lain, ubah dua template di **Authentication > Emails**,
+yaitu **Magic Link** dan **Confirm signup** (dipakai untuk email yang belum terdaftar). Ganti `href`
+tautannya persis menjadi:
+
+```html
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Masuk ke Naratia</a>
+```
+
+- `{{ .RedirectTo }}` adalah `<origin>/auth/callback?next=<tujuan>` yang dikirim aplikasi, jadi `next`
+  ikut terbawa dan tautan tetap menunjuk ke lingkungan asalnya (lokal, Preview, Production). Karena
+  sudah berisi `?`, sambungannya memakai `&`.
+- Setiap origin wajib ada di **Authentication > URL Configuration > Redirect URLs** dengan akhiran `**`,
+  misalnya `http://localhost:5173/auth/callback**`. Kalau tidak terdaftar, Supabase mengganti
+  `{{ .RedirectTo }}` dengan Site URL dan tautannya rusak.
+- Tautan membuka `/auth/konfirmasi`. Token baru dipakai setelah tombol **Lanjutkan masuk** diketuk,
+  supaya pemindai email yang ikut membuka tautan tidak menghanguskannya.
+- Matikan pelacakan klik di penyedia SMTP, karena itu menulis ulang tautan.
+- Kalau dashboard tidak mengizinkan mengubah template (paket gratis dengan email bawaan), pasang SMTP
+  sendiri dulu. Selama template belum diubah, login tetap jalan lewat alur lama (browser yang sama).
+
 ## Akun uji dan data contoh
 
 Tiga akun uji (`kamu_uji`, `lentera`, `ombak`, email `<nama>@naratia.test`) memakai satu password acak yang

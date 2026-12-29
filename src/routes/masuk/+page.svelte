@@ -23,7 +23,9 @@
 
 	{#if data.callbackError}
 		<p class="banner bad" role="alert">
-			Tautan masuk sudah kedaluwarsa atau sudah dipakai. Minta tautan baru di bawah.
+			Tautan masuk tidak bisa dipakai. Mungkin sudah kedaluwarsa, sudah dipakai, atau dibuka di
+			browser yang berbeda dari tempat kamu memintanya. Minta tautan baru di bawah, lalu buka di
+			browser yang sama.
 		</p>
 	{/if}
 

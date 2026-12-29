@@ -29,6 +29,7 @@ test.describe('Beranda (tamu)', () => {
 			page.getByRole('link', { name: /Kota yang Lupa Hujan.*ronde sepi/ })
 		).toBeVisible();
 		await expect(page.getByText('Baca 5 paragraf baru')).toBeHidden();
+		await expect(page.getByText(/beruntun menulis/)).toBeHidden();
 	});
 
 	test('mengetuk kartu ronde membuka narasi ceritanya', async ({ page }) => {

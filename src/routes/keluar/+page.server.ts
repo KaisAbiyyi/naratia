@@ -6,7 +6,8 @@ export const load: PageServerLoad = () => redirect(303, '/');
 
 export const actions: Actions = {
 	default: async ({ locals }) => {
-		await locals.supabase?.auth.signOut();
+		// Hanya sesi di perangkat ini; perangkat lain tetap masuk.
+		await locals.supabase?.auth.signOut({ scope: 'local' });
 		redirect(303, '/');
 	}
 };
