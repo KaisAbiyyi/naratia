@@ -1,3 +1,4 @@
+import { Script } from 'node:vm';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 /*
@@ -80,7 +81,9 @@ const offlineHeading = (page: Page) =>
 test.describe('PWA', () => {
 	test('manifest dan ikon bisa diambil', async ({ page, request }) => {
 		await page.goto('/');
-		const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+		const manifestLink = page.locator('link[rel="manifest"]');
+		await expect(manifestLink).toHaveAttribute('crossorigin', 'use-credentials');
+		const href = await manifestLink.getAttribute('href');
 		const manifest = (await (await request.get(href!)).json()) as {
 			name: string;
 			icons: { src: string }[];
@@ -88,6 +91,42 @@ test.describe('PWA', () => {
 		expect(manifest.name).toBe('Naratia');
 		for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBe(true);
 		await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+	});
+
+	test('service worker didaftarkan sebagai skrip klasik (bukan module)', async ({
+		page,
+		request
+	}) => {
+		await page.addInitScript(() => {
+			const calls: { url: string; type: string | null }[] = [];
+			(window as unknown as { __swCalls: typeof calls }).__swCalls = calls;
+			const orig = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+			navigator.serviceWorker.register = (url: string | URL, options?: RegistrationOptions) => {
+				calls.push({ url: String(url), type: options?.type ?? null });
+				return orig(url, options);
+			};
+		});
+
+		const response = await page.goto('/');
+		const html = await response!.text();
+		expect(html).not.toContain('serviceWorker.register');
+
+		await page.evaluate(() => navigator.serviceWorker.ready);
+		const calls = await page.evaluate(
+			() => (window as unknown as { __swCalls: { url: string; type: string | null }[] }).__swCalls
+		);
+		expect(calls.length).toBeGreaterThan(0);
+		for (const call of calls) {
+			expect(call.url).toMatch(/\/service-worker\.js$/);
+			expect(call.type).not.toBe('module');
+		}
+
+		const swRes = await request.get('/service-worker.js');
+		expect(swRes.ok()).toBe(true);
+		const swText = await swRes.text();
+		expect(swText.length).toBeGreaterThan(0);
+		// Skrip klasik tidak mendukung import/export tingkat atas; vm.Script mem-parse sebagai skrip klasik.
+		expect(() => new Script(swText)).not.toThrow();
 	});
 
 	test('server menandai pemilik halaman', async ({ page }) => {

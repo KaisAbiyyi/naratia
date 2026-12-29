@@ -8,7 +8,7 @@
 | WP | Judul | Milestone | Mode | Lingkungan | Bergantung | Status |
 |---|---|---|---|---|---|---|
 | 01 | Fondasi SvelteKit & deploy | M0 | Single | Cloud + Pemilik | – | Selesai |
-| 02 | Supabase, auth, skema inti & data contoh | M0 | Single kuat | Cloud + Pemilik | 01 | Review |
+| 02 | Supabase, auth, skema inti & data contoh | M0 | Single kuat | Cloud + Pemilik | 01 | Selesai |
 | 03 | Baca & tulis cerita (solo) | M1 | Orkestrasi | Cloud | 02 | Review |
 | 04 | Ronde, suara & penutupan ronde | M1 | Orkestrasi | Cloud | 03 | Review |
 | 05 | Pemegang estafet, bab & cerita tidur | M1 | Single | Cloud | 04 | Backlog |

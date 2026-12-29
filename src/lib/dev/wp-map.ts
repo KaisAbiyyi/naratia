@@ -66,7 +66,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-02',
 		title: 'Supabase, auth, skema inti & data contoh',
 		milestone: 'M0',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Buka /masuk, isi emailmu, lalu ketuk tautan di email. Setelah itu pilih nama pena (login Google menyusul setelah diaktifkan).',

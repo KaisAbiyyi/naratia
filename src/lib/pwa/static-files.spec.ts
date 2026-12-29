@@ -37,4 +37,9 @@ describe('berkas PWA statis', () => {
 			expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, src).toBe(sizes);
 		}
 	});
+
+	it('app.html memuat manifest dengan crossorigin use-credentials', () => {
+		const html = read('src/app.html');
+		expect(html).toMatch(/<link\b[^>]*rel="manifest"[^>]*crossorigin="use-credentials"[^>]*>/);
+	});
 });

@@ -9,6 +9,10 @@ export default defineConfig({
 	css: { postcss: {} },
 	plugins: [
 		sveltekit({
+			// Pendaftaran otomatis SvelteKit 3 memakai { type: 'module' } (permintaan tanpa cookie),
+			// sehingga terhalang redirect di preview Vercel yang dilindungi login. Didaftarkan manual
+			// sebagai skrip klasik di src/routes/+layout.svelte.
+			serviceWorker: { register: false },
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
 				runes: ({ filename }) =>

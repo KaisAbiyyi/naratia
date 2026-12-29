@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { browser, dev } from '$app/env';
 	import '#lib/styles/index.css';
 	import { AppBar, CardSheet, Sheet, Toaster } from '#lib/components/index.ts';
 	import { ECONOMY_DUMMY } from '#lib/dummy/home.ts';
@@ -9,6 +11,18 @@
 
 	let tintaOpen = $state(false);
 	let cardsOpen = $state(false);
+
+	onMount(() => {
+		if (!browser || dev || !('serviceWorker' in navigator)) return;
+		// Daftar sebagai skrip klasik (tanpa { type: 'module' }) agar cookie preview Vercel terkirim.
+		try {
+			void navigator.serviceWorker.register('/service-worker.js').catch((err: unknown) => {
+				console.error('Gagal mendaftarkan service worker:', err);
+			});
+		} catch (err) {
+			console.error('Gagal mendaftarkan service worker:', err);
+		}
+	});
 </script>
 
 <a class="skip" href="#main">Lewati ke konten</a>
