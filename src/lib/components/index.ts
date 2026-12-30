@@ -15,3 +15,6 @@ export { default as ParagraphEditor } from './ParagraphEditor.svelte';
 export { default as CardSheet } from './CardSheet.svelte';
 export { default as Narrative } from './Narrative.svelte';
 export { default as RoundPanel } from './RoundPanel.svelte';
+export { default as ChapterVotePanel } from './ChapterVotePanel.svelte';
+export { default as EstafetSheet } from './EstafetSheet.svelte';
+export { default as NotificationMenu } from './NotificationMenu.svelte';

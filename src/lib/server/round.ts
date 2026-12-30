@@ -7,13 +7,13 @@ import {
 	timeLeft,
 	winReason
 } from '#lib/round/round.ts';
-import { openRound, type StoryData } from '#lib/server/story.ts';
+import { openRound, votingChapter, type StoryData } from '#lib/server/story.ts';
 import type { Supabase } from '#lib/server/supabase.ts';
 
 /**
- * Isi tab Ronde. Paling banyak empat query paralel, berapa pun panjang cerita: kandidat, tulisan
- * sendiri, suara sendiri, dan hasil ronde sebelumnya. Penulis dan jumlah suara ronde yang masih
- * terbuka tidak pernah ikut dimuat (database juga menolaknya).
+ * Isi tab Ronde / Voting Bab. Jumlah query tetap dan paralel, berapa pun panjang cerita.
+ * Penulis kandidat, jumlah suara ronde, dan jumlah suara voting bab tidak pernah dimuat selama
+ * masih terbuka (database juga menolaknya via RLS).
  */
 export async function loadRoundTab(
 	supabase: Supabase,
@@ -22,9 +22,10 @@ export async function loadRoundTab(
 	now: Date
 ) {
 	const round = openRound(story);
+	const voting = votingChapter(story);
 	const last = story.rounds.find((r) => r.status === 'closed') ?? null;
 
-	const [candidates, mine, vote, results] = await Promise.all([
+	const [candidates, mine, vote, results, chapterVote] = await Promise.all([
 		round
 			? supabase
 					.from('candidates')
@@ -43,9 +44,19 @@ export async function loadRoundTab(
 					.eq('voter_id', viewerId)
 					.maybeSingle()
 			: null,
-		last ? supabase.rpc('get_round_results', { p_round_id: last.id }) : null
+		last ? supabase.rpc('get_round_results', { p_round_id: last.id }) : null,
+		voting && viewerId
+			? supabase
+					.from('chapter_votes')
+					.select('choice')
+					.eq('chapter_id', voting.id)
+					.eq('voter_id', viewerId)
+					.maybeSingle()
+			: null
 	]);
-	const failed = Boolean(candidates?.error || mine?.error || vote?.error || results?.error);
+	const failed = Boolean(
+		candidates?.error || mine?.error || vote?.error || results?.error || chapterVote?.error
+	);
 
 	const mineIds = new Set(mine?.data ?? []);
 	const waitingPick = Boolean(round?.pick_until);
@@ -61,8 +72,18 @@ export async function loadRoundTab(
 		disqualified: r.status === 'disqualified'
 	}));
 
+	const rawChoice = chapterVote?.data?.choice;
+	const myChapterChoice: 'continue' | 'end' | null =
+		rawChoice === 'end' ? 'end' : rawChoice === 'continue' ? 'continue' : null;
+
 	return {
 		failed,
+		chapterVote: voting && {
+			id: voting.id,
+			number: voting.number,
+			timeLeft: voting.voting_closes_at ? timeLeft(voting.voting_closes_at, now) : '24 jam lagi',
+			myChoice: myChapterChoice
+		},
 		current: round && {
 			id: round.id,
 			number: round.number,

@@ -23,6 +23,8 @@ export interface OtherStory {
 	slug: string;
 	title: string;
 	state: string;
+	status: 'active' | 'sleeping' | 'ended';
+	note: string | null;
 }
 
 export interface HomeFeed {
@@ -62,6 +64,13 @@ function isFeatured(row: HomeStoryRow): boolean {
 	);
 }
 
+/** Penjelasan singkat untuk cerita tidur atau tamat di Beranda. */
+export function storyStatusNote(status: string | null | undefined): string | null {
+	if (status === 'sleeping') return 'Beberapa ronde berturut-turut tanpa kandidat';
+	if (status === 'ended') return 'Selesai lewat voting akhir bab';
+	return null;
+}
+
 export function buildHomeFeed(rows: readonly HomeStoryRow[], now: Date): HomeFeed {
 	const featured: FeaturedRound[] = [];
 	const others: OtherStory[] = [];
@@ -80,7 +89,15 @@ export function buildHomeFeed(rows: readonly HomeStoryRow[], now: Date): HomeFee
 				paragraphs
 			});
 		} else {
-			others.push({ id: row.id, slug: row.slug, title: row.title, state: storyStateLabel(row) });
+			const status = row.status === 'sleeping' || row.status === 'ended' ? row.status : 'active';
+			others.push({
+				id: row.id,
+				slug: row.slug,
+				title: row.title,
+				state: storyStateLabel(row),
+				status,
+				note: storyStatusNote(status)
+			});
 		}
 	}
 	return { featured, others };

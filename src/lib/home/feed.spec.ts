@@ -42,13 +42,27 @@ describe('feed Beranda', () => {
 		expect(feed.others).toHaveLength(0);
 	});
 
-	it('cerita lain diberi label keadaannya', () => {
+	it('cerita lain diberi label keadaannya dan catatan untuk tidur/tamat', () => {
 		expect(storyStateLabel(row({ round_candidate_count: 0 }))).toBe('ronde sepi');
 		expect(storyStateLabel(row({ chapter_status: 'voting', round_number: null }))).toBe(
 			'voting akhir bab'
 		);
 		expect(storyStateLabel(row({ status: 'sleeping' }))).toBe('tidur');
+		expect(storyStateLabel(row({ status: 'ended' }))).toBe('tamat');
 		expect(storyStateLabel(row({ mode: 'solo', round_number: null }))).toBe('cerita solo');
+
+		const feed = buildHomeFeed(
+			[
+				row({ id: '1', slug: 'tidur', title: 'Cerita Tidur', status: 'sleeping' }),
+				row({ id: '2', slug: 'tamat', title: 'Cerita Tamat', status: 'ended' })
+			],
+			now
+		);
+		expect(feed.others).toHaveLength(2);
+		expect(feed.others[0]).toMatchObject({ status: 'sleeping', state: 'tidur' });
+		expect(feed.others[0].note).toContain('tanpa kandidat');
+		expect(feed.others[1]).toMatchObject({ status: 'ended', state: 'tamat' });
+		expect(feed.others[1].note).toContain('voting akhir bab');
 	});
 
 	it('baris tanpa id atau judul dilewati', () => {

@@ -5,6 +5,7 @@
 	import type { Gate } from '#lib/server/reading.ts';
 	import type { RoundTab } from '#lib/server/round.ts';
 	import Button from './Button.svelte';
+	import ChapterVotePanel from './ChapterVotePanel.svelte';
 	import Icon from './Icon.svelte';
 	import Pill from './Pill.svelte';
 	import RoundResult from './RoundResult.svelte';
@@ -47,7 +48,18 @@
 	</p>
 {/if}
 
-{#if current}
+{#if round.chapterVote}
+	<ChapterVotePanel
+		{slug}
+		chapterId={round.chapterVote.id}
+		chapterNumber={round.chapterVote.number}
+		timeLeft={round.chapterVote.timeLeft}
+		{signedIn}
+		myChoice={round.chapterVote.myChoice}
+		{gate}
+		{error}
+	/>
+{:else if current}
 	<section class="info" aria-label="Ronde {current.number}">
 		<div class="row">
 			<h2>Ronde {current.number}</h2>

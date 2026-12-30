@@ -8,6 +8,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 export type DevTab = 'peta' | 'komponen' | 'akun' | 'ronde';
 const TABS: readonly DevTab[] = ['peta', 'komponen', 'akun', 'ronde'];
+const SAMPLE_SLUGS = ['mercusuar-pulau-garam', 'pasar-malam-terakhir', 'kota-yang-lupa-hujan'];
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Dipanggil di load DAN di setiap action: action SvelteKit tidak lewat gerbang load. */
 function assertDevPanel() {
@@ -15,14 +17,16 @@ function assertDevPanel() {
 	if (!devPanelEnabled) error(404, 'Halaman tidak ditemukan');
 }
 
-/** Hasil fungsi penutupan ronde dalam bahasa yang bisa dibaca pemilik. */
+/** Hasil fungsi penutupan ronde atau voting bab dalam bahasa yang bisa dibaca pemilik. */
 const OUTCOME: Record<string, string> = {
 	won: 'Ronde ditutup. Pemenangnya masuk narasi.',
 	extended: 'Ronde diperpanjang.',
 	awaiting_pick: 'Waktu habis tanpa suara. Sekarang menunggu pemegang estafet memilih.',
 	sleeping: 'Tidak ada kandidat sampai batasnya. Cerita sekarang tidur.',
 	not_due: 'Waktu dimajukan 1 jam. Ronde masih berjalan.',
-	already_closed: 'Ronde ini sudah ditutup.'
+	already_closed: 'Ronde atau voting bab ini sudah ditutup.',
+	continued: 'Voting bab ditutup. Cerita lanjut ke bab berikutnya.',
+	ended: 'Voting bab ditutup. Cerita sekarang tamat.'
 };
 
 const DEV_ERROR: Record<string, string> = {
@@ -31,7 +35,9 @@ const DEV_ERROR: Record<string, string> = {
 	story_not_allowed: 'Hanya untuk cerita contoh atau cerita buatan akun uji.',
 	round_not_found: 'Tidak ada ronde terbuka di cerita ini.',
 	round_closed: 'Waktu ronde ini sudah habis.',
-	no_test_account_left: 'Semua akun uji sudah punya kandidat di ronde ini.'
+	no_test_account_left: 'Semua akun uji sudah punya kandidat di ronde ini.',
+	invalid_chapter_size: 'Ukuran bab hanya bisa 5 atau 20.',
+	chapter_vote_not_found: 'Tidak ada voting bab yang sedang berjalan di cerita ini.'
 };
 
 const ROUND_TOOLS = {
@@ -46,17 +52,31 @@ export const load: PageServerLoad = async ({ url, setHeaders, locals }) => {
 
 	const requested = url.searchParams.get('tab');
 	const tab = TABS.find((t) => t === requested) ?? 'peta';
-	const { data: rounds } = (await locals.supabase
-		?.from('rounds')
-		.select('id, number, candidate_count, closes_at, pick_until, stories!inner(id, slug, title)')
-		.eq('status', 'open')
-		.order('closes_at')
-		.limit(30)) ?? { data: null };
+	const [roundsRes, samplesRes] = locals.supabase
+		? await Promise.all([
+				locals.supabase
+					.from('rounds')
+					.select(
+						'id, number, candidate_count, closes_at, pick_until, stories!inner(id, slug, title)'
+					)
+					.eq('status', 'open')
+					.order('closes_at')
+					.limit(30),
+				locals.supabase
+					.from('stories')
+					.select(
+						'id, slug, title, status, chapter_size, paragraph_count, chapters(number, status, voting_closes_at)'
+					)
+					.in('slug', SAMPLE_SLUGS)
+					.order('number', { referencedTable: 'chapters', ascending: false })
+					.limit(1, { referencedTable: 'chapters' })
+			])
+		: [{ data: null }, { data: null }];
 	const now = new Date();
 
 	return {
 		tab,
-		rounds: (rounds ?? []).map((r) => ({
+		rounds: (roundsRes.data ?? []).map((r) => ({
 			storyId: r.stories.id,
 			slug: r.stories.slug,
 			title: r.stories.title,
@@ -66,6 +86,20 @@ export const load: PageServerLoad = async ({ url, setHeaders, locals }) => {
 					: `ditutup ${timeLeft(r.closes_at, now)}`
 			}`
 		})),
+		sampleChapters: (samplesRes.data ?? []).map((s) => {
+			const latest = s.chapters[0];
+			return {
+				storyId: s.id,
+				slug: s.slug,
+				title: s.title,
+				status: s.status,
+				chapterSize: s.chapter_size,
+				paragraphCount: s.paragraph_count,
+				chapterNumber: latest?.number ?? 1,
+				voting: latest?.status === 'voting',
+				votingClosesIn: latest?.voting_closes_at ? timeLeft(latest.voting_closes_at, now) : null
+			};
+		}),
 		accounts: {
 			connected: Boolean(locals.supabase),
 			passwordSet: Boolean(DEV_TEST_PASSWORD),
@@ -111,13 +145,49 @@ export const actions: Actions = {
 		if (!locals.supabase) return fail(503, { error: 'Server belum terhubung ke database.' });
 		const form = await request.formData();
 		const tool = ROUND_TOOLS[formText(form, 'alat') as keyof typeof ROUND_TOOLS];
-		if (!tool) return fail(400, { error: 'Alat tidak dikenal.' });
+		const storyId = formText(form, 'cerita');
+		if (!tool || !UUID.test(storyId))
+			return fail(400, { error: 'Alat atau cerita tidak dikenal.' });
 		const { data, error: rpcError } = await locals.supabase.rpc(tool, {
-			p_story_id: formText(form, 'cerita')
+			p_story_id: storyId
 		});
 		if (rpcError) {
 			return fail(400, { error: DEV_ERROR[rpcError.message] ?? 'Belum bisa dijalankan.' });
 		}
 		return { message: OUTCOME[data] ?? 'Kandidat uji ditambahkan.' };
+	},
+
+	bab_ukuran: async ({ request, locals }) => {
+		assertDevPanel();
+		if (!locals.supabase) return fail(503, { error: 'Server belum terhubung ke database.' });
+		const form = await request.formData();
+		const storyId = formText(form, 'cerita');
+		const size = Number(formText(form, 'ukuran'));
+		if (!UUID.test(storyId) || (size !== 5 && size !== 20)) {
+			return fail(400, { error: 'Ukuran bab hanya bisa 5 atau 20.' });
+		}
+		const { data, error: rpcError } = await locals.supabase.rpc('dev_set_chapter_size', {
+			p_story_id: storyId,
+			p_size: size
+		});
+		if (rpcError) {
+			return fail(400, { error: DEV_ERROR[rpcError.message] ?? 'Belum bisa mengubah ukuran bab.' });
+		}
+		return { message: `Ukuran bab diubah menjadi ${data} paragraf.` };
+	},
+
+	bab_tutup: async ({ request, locals }) => {
+		assertDevPanel();
+		if (!locals.supabase) return fail(503, { error: 'Server belum terhubung ke database.' });
+		const form = await request.formData();
+		const storyId = formText(form, 'cerita');
+		if (!UUID.test(storyId)) return fail(400, { error: 'Cerita tidak dikenal.' });
+		const { data, error: rpcError } = await locals.supabase.rpc('dev_close_chapter_vote', {
+			p_story_id: storyId
+		});
+		if (rpcError) {
+			return fail(400, { error: DEV_ERROR[rpcError.message] ?? 'Belum bisa menutup voting bab.' });
+		}
+		return { message: OUTCOME[data] ?? 'Voting bab ditutup.' };
 	}
 };

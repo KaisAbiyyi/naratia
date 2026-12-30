@@ -21,11 +21,26 @@ export default defineConfig({
 		{
 			name: 'hp',
 			dependencies: ['siap'],
+			testIgnore: '**/bab-contoh.e2e.ts',
 			use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
 		},
 		{
 			name: 'desktop',
 			dependencies: ['siap'],
+			testIgnore: '**/bab-contoh.e2e.ts',
+			use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
+		},
+		// Tes yang mengubah cerita contoh lewat /dev berjalan berurutan sesudah hp/desktop.
+		{
+			name: 'hp-bab',
+			dependencies: ['hp', 'desktop'],
+			testMatch: '**/bab-contoh.e2e.ts',
+			use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
+		},
+		{
+			name: 'desktop-bab',
+			dependencies: ['hp-bab'],
+			testMatch: '**/bab-contoh.e2e.ts',
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
 		}
 	],

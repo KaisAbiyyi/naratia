@@ -90,7 +90,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-03',
 		title: 'Baca & tulis cerita (solo)',
 		milestone: 'M1',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Masuk sebagai akun uji, ketuk Tulis cerita baru, buat cerita solo, lalu tulis 2 paragraf lanjutan.',
@@ -114,7 +114,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-04',
 		title: 'Ronde, suara & penutupan ronde',
 		milestone: 'M1',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Buat cerita kolaborasi sebagai kamu_uji. Kirim kandidat dari lentera dan ombak, beri suara dari kamu_uji, lalu tutup rondenya di /dev. Pemenang masuk narasi dengan namanya.',
@@ -134,18 +134,27 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-05',
 		title: 'Pemegang estafet, bab & cerita tidur',
 		milestone: 'M1',
-		status: 'backlog',
+		status: 'review',
 		checks: [
-			{ text: 'Menangkan ronde dengan akun uji. Sheet estafet muncul.' },
-			{ text: 'Akun dengan 1 paragraf melihat constraint terkunci (1/3).' },
-			{ text: 'Di /dev, set ukuran bab = 5 untuk memicu voting akhir bab.' }
+			{
+				text: 'Menangkan ronde dengan akun uji lalu buka halaman ceritanya. Banner pemegang estafet muncul di bawah tab dan membuka sheet pengaturan durasi & constraint.',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Sebagai ombak, buka Kota yang Lupa Hujan: constraint terkunci (1/3). Lalu di /dev tutup ronde Mercusuar Pulau Garam dua kali, masuk sebagai pemenangnya (lentera atau ombak), pasang "Tanpa dialog" di ronde 8, dan ketik tanda kutip di editor: peringatan muncul tanpa memblokir.',
+				href: '/cerita/kota-yang-lupa-hujan?tab=ronde'
+			},
+			{
+				text: 'Di /dev, set ukuran bab = 5 lalu tutup ronde untuk memicu voting akhir bab (lanjut/tamat). Cek juga notifikasi lonceng di kanan atas dan label Tidur/Tamat.',
+				href: '/dev?tab=ronde'
+			}
 		]
 	},
 	{
 		id: 'WP-06',
 		title: 'Gerbang membaca & kartu kutipan',
 		milestone: 'M2',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Masuk sebagai kamu_uji, buka tab Ronde. Tombol Pilih terkunci dengan tulisan 0/6.',

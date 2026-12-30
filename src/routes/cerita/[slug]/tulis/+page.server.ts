@@ -44,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		round: round && {
 			number: round.number,
 			timeLeft: timeLeft(round.closes_at, new Date()),
+			constraintKey: round.constraint_key,
 			constraint: constraintLabel(round.constraint_key),
 			holder: round.holder?.username ?? null
 		},

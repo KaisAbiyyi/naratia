@@ -1,9 +1,10 @@
 import { error, fail } from '@sveltejs/kit';
 import { formText } from '#lib/auth/validate.ts';
 import { processLabel } from '#lib/editor/paragraph.ts';
+import { MIN_PARAGRAPHS_FOR_CONSTRAINT } from '#lib/game/constraints.ts';
 import { firstUnread, loadGate } from '#lib/server/reading.ts';
 import { loadRoundTab } from '#lib/server/round.ts';
-import { canAppend, loadStory, openRound } from '#lib/server/story.ts';
+import { canAppend, loadStory, openRound, votingChapter } from '#lib/server/story.ts';
 import { storyErrorMessage } from '#lib/story/errors.ts';
 import { chapterParam, timeAgo } from '#lib/story/format.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -44,15 +45,37 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 	const collab = story.mode === 'collab';
 	const tab: 'narasi' | 'ronde' =
 		collab && url.searchParams.get('tab') === 'ronde' ? 'ronde' : 'narasi';
-	const latest = story.chapters[0]?.number ?? 1;
+	const latestChapter = story.chapters[0] ?? null;
+	const latest = latestChapter?.number ?? 1;
 	const chapter = chapterParam(url.searchParams.get('bab'), latest);
 	const now = new Date();
 	const reader = Boolean(locals.viewer?.username);
+	const activeRound = collab ? openRound(story) : null;
+	const voting = collab ? votingChapter(story) : null;
 
-	const [paragraphs, round, gate] = await Promise.all([
+	const canConfigureEstafet = Boolean(
+		reader &&
+		activeRound &&
+		story.status === 'active' &&
+		activeRound.holder_id === locals.viewer?.id &&
+		!activeRound.holder_configured_at &&
+		!activeRound.pick_until &&
+		activeRound.candidate_count === 0
+	);
+
+	const [paragraphs, round, gate, ownParagraphs] = await Promise.all([
 		tab === 'narasi' ? loadChapter(locals, story.id, chapter, now) : [],
 		tab === 'ronde' ? loadRoundTab(locals.supabase!, story, locals.viewer?.id, now) : null,
-		reader ? loadGate(locals.supabase!, story.id) : null
+		reader ? loadGate(locals.supabase!, story.id) : null,
+		// Cek syarat >= 3 paragraf pada index paragraphs_story_author_idx, maks 3 baris (O(1)).
+		canConfigureEstafet
+			? locals
+					.supabase!.from('paragraphs')
+					.select('id')
+					.eq('story_id', story.id)
+					.eq('author_id', locals.viewer!.id)
+					.limit(MIN_PARAGRAPHS_FOR_CONSTRAINT)
+			: null
 	]);
 	// Tautan ke paragraf pertama yang belum terbaca, hanya kalau tidak ada di layar ini.
 	const elsewhere = Boolean(gate?.remaining) && paragraphs.every((p) => p.read);
@@ -68,7 +91,25 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 			paragraphCount: story.paragraph_count
 		},
 		tab,
-		roundNumber: collab ? (openRound(story)?.number ?? null) : null,
+		roundNumber: activeRound?.number ?? null,
+		votingChapterNumber: voting?.number ?? null,
+		endedSummary:
+			story.status === 'ended' && latestChapter?.voting_outcome === 'end'
+				? {
+						chapter: latestChapter.number,
+						continueVotes: latestChapter.continue_votes ?? 0,
+						endVotes: latestChapter.end_votes ?? 0
+					}
+				: null,
+		estafet: canConfigureEstafet
+			? {
+					roundId: activeRound!.id,
+					roundNumber: activeRound!.number,
+					preset: activeRound!.preset,
+					acceptedParagraphs: ownParagraphs?.data?.length ?? 0,
+					requiredParagraphs: MIN_PARAGRAPHS_FOR_CONSTRAINT
+				}
+			: null,
 		chapter,
 		latest,
 		canAppend: canAppend(story, locals.viewer?.id),
@@ -107,5 +148,44 @@ async function choose(
 
 export const actions: Actions = {
 	pilih: (event) => choose('cast_vote', event),
-	pemenang: (event) => choose('pick_winner', event)
+	pemenang: (event) => choose('pick_winner', event),
+	atur_ronde: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { estafetError: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const round = formText(form, 'ronde');
+		const preset = formText(form, 'preset');
+		const constraint = formText(form, 'constraint') || null;
+		if (!UUID.test(round)) {
+			return fail(400, { estafetError: storyErrorMessage('round_not_found') });
+		}
+		const { error: dbError } = await locals.supabase.rpc('configure_round', {
+			p_round_id: round,
+			p_preset: preset,
+			p_constraint_key: constraint
+		});
+		if (dbError) return fail(400, { estafetError: storyErrorMessage(dbError.message) });
+		return { estafetDone: true };
+	},
+	pilih_bab: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { error: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const chapter = formText(form, 'bab');
+		const choice = formText(form, 'pilihan');
+		if (!UUID.test(chapter)) {
+			return fail(400, { error: storyErrorMessage('chapter_not_found') });
+		}
+		if (choice !== 'continue' && choice !== 'end') {
+			return fail(400, { error: storyErrorMessage('invalid_chapter_choice') });
+		}
+		const { error: dbError } = await locals.supabase.rpc('cast_chapter_vote', {
+			p_chapter_id: chapter,
+			p_choice: choice
+		});
+		if (dbError) return fail(400, { error: storyErrorMessage(dbError.message) });
+		return { done: true };
+	}
 };

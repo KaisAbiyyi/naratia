@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, Narrative, RoundPanel, Tabs } from '#lib/components/index.ts';
+	import {
+		Button,
+		EstafetSheet,
+		Narrative,
+		Pill,
+		RoundPanel,
+		Tabs
+	} from '#lib/components/index.ts';
 	import { modeLabel } from '#lib/story/format.ts';
 	import type { PageProps } from './$types';
 
@@ -11,16 +18,18 @@
 
 	// Tab mengikuti URL, dan langsung berpindah saat diketuk sambil isinya dimuat.
 	let tab = $derived<Tab>(data.tab);
+	let estafetOpen = $state(false);
+
+	const secondTabLabel = $derived(
+		data.votingChapterNumber
+			? `Voting bab ${data.votingChapterNumber}`
+			: data.roundNumber
+				? `Ronde ${data.roundNumber}`
+				: 'Ronde'
+	);
 	const tabs = $derived([
 		{ value: 'narasi' as const, label: 'Narasi' },
-		...(data.story.mode === 'collab'
-			? [
-					{
-						value: 'ronde' as const,
-						label: data.roundNumber ? `Ronde ${data.roundNumber}` : 'Ronde'
-					}
-				]
-			: [])
+		...(data.story.mode === 'collab' ? [{ value: 'ronde' as const, label: secondTabLabel }] : [])
 	]);
 	const base = $derived(resolve('/cerita/[slug]', { slug: data.story.slug }));
 
@@ -41,15 +50,40 @@
 
 <div class="story" class:single={tabs.length === 1}>
 	<header class="head">
-		<h1>{data.story.title}</h1>
+		<div class="title-row">
+			<h1>{data.story.title}</h1>
+			{#if data.story.status === 'sleeping'}
+				<Pill tone="warn">Tidur</Pill>
+			{:else if data.story.status === 'ended'}
+				<Pill tone="ok">Tamat</Pill>
+			{/if}
+		</div>
 		<p class="meta">
 			{data.story.genre} · {modeLabel(data.story.mode)} · {data.story.paragraphCount} paragraf
 		</p>
 		<p class="license">Lisensi: {data.story.license}</p>
 	</header>
 
+	{#if data.story.status === 'sleeping'}
+		<p class="status-banner warn">
+			Cerita ini sedang tidur karena beberapa ronde berturut-turut tidak ada kandidat. Narasinya
+			tetap bisa dibaca.
+		</p>
+	{:else if data.story.status === 'ended'}
+		<p class="status-banner ok">
+			Cerita ini sudah tamat lewat voting akhir bab, jadi tidak ada ronde baru.
+		</p>
+	{/if}
+
 	<Tabs items={tabs} bind:value={tab} label="Bagian cerita" {onchange}>
 		{#snippet panel(value: Tab)}
+			{#if data.estafet}
+				<button type="button" class="ebanner" onclick={() => (estafetOpen = true)}>
+					<b>Kamu pemegang estafet ronde {data.estafet.roundNumber}</b>
+					<span>Atur durasi dan constraint ronde berikutnya →</span>
+				</button>
+			{/if}
+
 			{#if value !== data.tab}
 				<p class="empty" role="status">Memuat…</p>
 			{:else if data.round}
@@ -76,6 +110,19 @@
 					reader={Boolean(data.viewer)}
 				/>
 
+				{#if data.story.status === 'ended' && data.chapter === data.latest}
+					<div class="tamat" aria-label="Cerita tamat">
+						<span class="tamat-badge">Tamat</span>
+						<p>
+							Cerita ini berakhir di Bab {data.latest}.
+							{#if data.endedSummary}
+								Hasil voting akhir bab: {data.endedSummary.endVotes} pilih tamat,
+								{data.endedSummary.continueVotes} pilih lanjut.
+							{/if}
+						</p>
+					</div>
+				{/if}
+
 				{#if data.chapter < data.latest}
 					<Button size="sm" href="{base}?bab={data.chapter + 1}">Bab {data.chapter + 1} →</Button>
 				{/if}
@@ -88,6 +135,10 @@
 					>
 						Tulis ¶{data.story.paragraphCount + 1}
 					</Button>
+				{:else if data.votingChapterNumber}
+					<Button variant="primary" block href="{base}?tab=ronde">
+						Ikut voting akhir Bab {data.votingChapterNumber}
+					</Button>
 				{:else if data.roundNumber}
 					<Button variant="primary" block href="{base}?tab=ronde">
 						Ke ronde {data.roundNumber}
@@ -97,6 +148,19 @@
 		{/snippet}
 	</Tabs>
 </div>
+
+{#if data.estafet}
+	<EstafetSheet
+		bind:open={estafetOpen}
+		roundId={data.estafet.roundId}
+		roundNumber={data.estafet.roundNumber}
+		tab={data.tab}
+		initialPreset={data.estafet.preset}
+		acceptedParagraphs={data.estafet.acceptedParagraphs}
+		requiredParagraphs={data.estafet.requiredParagraphs}
+		error={form && 'estafetError' in form ? form.estafetError : null}
+	/>
+{/if}
 
 <style>
 	.story {
@@ -115,6 +179,12 @@
 		flex-direction: column;
 		gap: 4px;
 	}
+	.title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 10px;
+	}
 	h1 {
 		font-size: 30px;
 		font-weight: 800;
@@ -131,6 +201,47 @@
 		font-size: 12px;
 		color: var(--muted);
 	}
+	.status-banner {
+		padding: 10px 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.status-banner.warn {
+		background: var(--warn-soft);
+		color: var(--warn);
+	}
+	.status-banner.ok {
+		background: var(--ok-soft);
+		color: var(--ok);
+	}
+	.ebanner {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		width: 100%;
+		min-height: var(--tap);
+		padding: 12px 14px;
+		border-radius: var(--r);
+		background: var(--tinta);
+		color: var(--on-tinta);
+		border: var(--b);
+		box-shadow: var(--sh);
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.ebanner b {
+		font-weight: 800;
+	}
+	.ebanner span {
+		font-size: 13px;
+		opacity: 0.92;
+	}
+	.ebanner:active {
+		transform: translate(2px, 2px);
+		box-shadow: none;
+	}
 	.divider {
 		display: flex;
 		align-items: center;
@@ -146,6 +257,30 @@
 		content: '';
 		flex: 1;
 		border-top: var(--b-thin);
+	}
+	.tamat {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		padding: 16px;
+		border-radius: var(--r-l);
+		border: var(--b);
+		background: var(--ok-soft);
+		text-align: center;
+		font-size: 13.5px;
+		font-weight: 600;
+	}
+	.tamat-badge {
+		padding: 2px 12px;
+		border-radius: 999px;
+		border: var(--b-thin);
+		background: var(--hi);
+		color: var(--on-hi);
+		font-size: 13px;
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 	}
 	.empty {
 		padding: 14px 16px;

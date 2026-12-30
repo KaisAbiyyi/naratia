@@ -52,8 +52,17 @@
 					href={resolve('/cerita/[slug]', { slug: story.slug })}
 					label="{story.title}, {story.state}"
 				>
-					<span class="dim-title">{story.title}</span>
-					<span>{story.state}</span>
+					<span class="dim-main">
+						<span class="dim-title">{story.title}</span>
+						{#if story.note}<span class="dim-note">{story.note}</span>{/if}
+					</span>
+					{#if story.status === 'sleeping'}
+						<Pill tone="warn">Tidur</Pill>
+					{:else if story.status === 'ended'}
+						<Pill tone="ok">Tamat</Pill>
+					{:else}
+						<span>{story.state}</span>
+					{/if}
 				</Card>
 			{:else}
 				<p class="empty">Belum ada cerita lain.</p>
@@ -109,9 +118,20 @@
 		gap: 6px;
 		flex-wrap: wrap;
 	}
+	.dim-main {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
 	.dim-title {
 		color: var(--ink);
 		font-weight: 700;
+	}
+	.dim-note {
+		font-size: 12px;
+		color: var(--muted);
+		font-weight: 600;
 	}
 	.empty {
 		padding: 14px 16px;
