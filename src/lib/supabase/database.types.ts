@@ -493,6 +493,7 @@ export type Database = {
 					body: string;
 					candidate_id: string;
 					created_at: string;
+					ink_paid: number;
 					is_winner: boolean;
 					process_json: Json;
 					status: string;

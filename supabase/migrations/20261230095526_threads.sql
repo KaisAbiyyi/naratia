@@ -701,6 +701,7 @@ set search_path = ''
 as $$
 declare
 	v_cand record;
+	v_voted boolean;
 begin
 	select c.round_id, r.story_id, c.author_id, c.body, c.thread_claims
 	into v_cand
@@ -711,13 +712,20 @@ begin
 		return;
 	end if;
 
+	-- Tanpa satu pun suara, thread tetap diperbarui tapi bonusnya tidak dicatat (design.md §7).
+	-- cast_vote menolak suara untuk tulisan sendiri, jadi suara selalu dari orang lain.
+	v_voted := exists (
+		select 1 from public.votes v
+		where v.round_id = v_cand.round_id and v.candidate_id = p_candidate_id
+	);
+
 	perform private.apply_paragraph_threads(
 		v_cand.story_id,
 		p_paragraph_id,
 		v_cand.author_id,
 		v_cand.body,
 		v_cand.thread_claims,
-		v_cand.round_id
+		case when v_voted then v_cand.round_id end
 	);
 end;
 $$;

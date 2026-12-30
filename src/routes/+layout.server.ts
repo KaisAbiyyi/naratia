@@ -1,4 +1,3 @@
-import { ECONOMY } from '#lib/game/economy.ts';
 import { devPanelEnabled } from '#lib/server/dev-panel.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -16,7 +15,8 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 		: [null, null, null];
 
 	return {
-		tinta: ink?.data ?? ECONOMY.initialBalance,
+		/** `null` = saldo gagal dimuat; jangan tampilkan angka tebakan. */
+		tinta: ink?.data ?? null,
 		cards: cards?.count ?? 0,
 		unreadNotifications: unread?.data ?? 0,
 		devPanel: devPanelEnabled,

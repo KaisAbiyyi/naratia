@@ -16,7 +16,7 @@
 
 	let open = $state(false);
 	const winner = $derived(last.rows.find((r) => r.winner));
-	const cleanLosers = $derived(last.rows.filter((r) => !r.winner && !r.disqualified));
+	const cleanLosers = $derived(last.rows.filter((r) => !r.winner && r.ink > 0));
 	const winPay = $derived(roundWinPayout(last.preset));
 	const most = $derived(Math.max(1, ...last.rows.map((r) => r.votes)));
 </script>
@@ -51,9 +51,16 @@
 			<li>
 				<div class="bonus-row">
 					<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
-					<span class="val">+{winPay.amount}</span>
+					{#if winner.ink > 0}<span class="val">+{winner.ink}</span>{/if}
 				</div>
-				<p>{last.reason} Hadiah pemenang {ECONOMY.roundWinBase} × {winPay.label}.</p>
+				<p>
+					{last.reason}
+					{#if winner.ink > 0 && winner.votes > 0}
+						Hadiah pemenang {ECONOMY.roundWinBase} × {winPay.label}.
+					{:else if winner.ink > 0}
+						Belum ada yang memberi suara, jadi hanya sebagian biaya kirim yang kembali.
+					{/if}
+				</p>
 			</li>
 			{#each last.threadBonuses as b (b.id)}
 				<li>

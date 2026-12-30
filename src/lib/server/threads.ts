@@ -7,6 +7,11 @@ import {
 import type { StoryData } from '#lib/server/story.ts';
 import type { Supabase } from '#lib/server/supabase.ts';
 
+/** Batas kartu per pengguna di `save_card`, jadi syarat kartu selalu dicek terhadap semua kartu. */
+const MAX_CARDS = 500;
+/** Kartu terbaru yang ditawarkan di sheet usul thread. */
+const MAX_CARD_OPTIONS = 100;
+
 export interface BoardThread {
 	id: string;
 	name: string;
@@ -94,9 +99,16 @@ export async function loadThreadsTab(
 					)
 					.eq('paragraphs.story_id', story.id)
 					.order('created_at', { ascending: false })
-					.limit(100)
+					.limit(MAX_CARDS)
 			: null,
-		viewerId ? supabase.from('thread_supports').select('thread_id').limit(200) : null
+		viewerId
+			? supabase
+					.from('thread_supports')
+					.select('thread_id, threads!inner(story_id, status)')
+					.eq('threads.story_id', story.id)
+					.eq('threads.status', 'proposed')
+					.limit(200)
+			: null
 	]);
 
 	const failed = Boolean(threadsRes.error || cardsRes?.error || supportsRes?.error);
@@ -170,7 +182,7 @@ export async function loadThreadsTab(
 		(a, b) => b.supportCount - a.supportCount || a.openedParagraphIdx - b.openedParagraphIdx
 	);
 
-	const cardOptions: StoryCardOption[] = myCards.map((c) => ({
+	const cardOptions: StoryCardOption[] = myCards.slice(0, MAX_CARD_OPTIONS).map((c) => ({
 		id: c.id,
 		paragraphId: c.paragraphId,
 		idx: c.idx,
@@ -218,7 +230,7 @@ export async function loadWritableThreads(
 			.select('id, paragraph_id, start_offset, end_offset, paragraphs!inner(story_id)')
 			.eq('user_id', viewerId)
 			.eq('paragraphs.story_id', storyId)
-			.limit(100)
+			.limit(MAX_CARDS)
 	]);
 
 	const myCards = (cardsRes.data ?? []).map((c) => ({

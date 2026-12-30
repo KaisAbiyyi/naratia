@@ -72,7 +72,7 @@ test.describe('Akun uji (butuh DEV_TEST_PASSWORD)', () => {
 	}) => {
 		await loginAs(page, 'kamu_uji');
 		await page.getByRole('button', { name: /^Tinta 50/ }).click();
-		const sheet = page.getByRole('dialog', { name: 'Tinta kamu: 50' });
+		const sheet = page.getByRole('dialog', { name: 'Riwayat tinta · 50' });
 		await expect(sheet).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(sheet).toBeHidden();

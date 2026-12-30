@@ -662,15 +662,32 @@ begin
 	end if;
 	v_win_amount := round(v_cfg.round_win_base * v_mult)::integer;
 
-	perform private.post_ledger(
-		v_winner.author_id,
-		v_win_amount,
-		'round_win',
-		format('Menang ronde %s (%s)', v_round.number, v_preset_label),
-		'round',
-		p_round_id,
-		'round_win:' || p_round_id::text
-	);
+	-- Hadiah penuh hanya kalau pemenang mendapat minimal satu suara (selalu dari orang lain).
+	-- Menang tanpa suara diperlakukan seperti kalah bersih, supaya tinta tidak bisa dicetak sendirian.
+	if exists (
+		select 1 from public.votes v
+		where v.round_id = p_round_id and v.candidate_id = p_winner_candidate_id
+	) then
+		perform private.post_ledger(
+			v_winner.author_id,
+			v_win_amount,
+			'round_win',
+			format('Menang ronde %s (%s)', v_round.number, v_preset_label),
+			'round',
+			p_round_id,
+			'round_win:' || p_round_id::text
+		);
+	else
+		perform private.post_ledger(
+			v_winner.author_id,
+			v_cfg.candidate_clean_loss_refund,
+			'candidate_refund',
+			format('Menang ronde %s tanpa suara', v_round.number),
+			'candidate',
+			v_winner.id,
+			'round_refund:' || v_winner.id::text
+		);
+	end if;
 
 	-- 2. Kalah bersih (+5 kembali). Kandidat disqualified tidak mendapat pengembalian.
 	for v_loser in
@@ -722,6 +739,64 @@ begin
 		set status = 'paid', paid_at = now()
 		where id = v_bonus.id;
 	end loop;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Hasil ronde + tinta yang benar-benar dibayar per kandidat (0 untuk ronde sebelum WP-08).
+-- Dua pencarian di ledger_user_idempotency_key per kandidat, tanpa memindai riwayat.
+-- ---------------------------------------------------------------------------
+drop function public.get_round_results(uuid);
+
+create function public.get_round_results(p_round_id uuid)
+returns table (
+	candidate_id uuid,
+	author_id uuid,
+	author_username text,
+	body text,
+	process_json jsonb,
+	status text,
+	vote_count integer,
+	is_winner boolean,
+	created_at timestamptz,
+	ink_paid integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+	v_status text;
+	v_winner uuid;
+begin
+	select r.status, r.winner_candidate_id into v_status, v_winner
+	from public.rounds r where r.id = p_round_id;
+	if not found then
+		raise exception 'round_not_found' using errcode = 'P0002';
+	end if;
+	if v_status <> 'closed' then
+		raise exception 'round_open' using errcode = 'P0001';
+	end if;
+
+	return query
+	select c.id, c.author_id, p.username, c.body, c.process_json, c.status,
+		coalesce(t.n, 0)::integer, c.id is not distinct from v_winner, c.created_at,
+		coalesce((
+			select sum(l.delta) from public.ledger l
+			where l.user_id = c.author_id
+				and l.idempotency_key in ('round_win:' || p_round_id::text, 'round_refund:' || c.id::text)
+				and (l.reason <> 'round_win' or c.id = v_winner)
+		), 0)::integer
+	from public.candidates c
+	join public.profiles p on p.id = c.author_id
+	left join (
+		select v.candidate_id, count(*) as n from public.votes v
+		where v.round_id = p_round_id group by v.candidate_id
+	) t on t.candidate_id = c.id
+	where c.round_id = p_round_id
+	order by c.created_at, c.id;
 end;
 $$;
 
@@ -971,3 +1046,6 @@ grant execute on function
 	public.dev_reset_sample(),
 	public.dev_run_prototype_scenario()
 	to authenticated;
+
+revoke execute on function public.get_round_results(uuid) from public;
+grant execute on function public.get_round_results(uuid) to anon, authenticated;

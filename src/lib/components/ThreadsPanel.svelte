@@ -249,7 +249,9 @@
 			</div>
 			<p class="note">
 				Ambil atau tutup thread ini saat menulis paragraf baru, lalu sebut kata pentingnya di
-				paragrafmu.{mode === 'collab' ? ' Kalau paragrafmu menang, bonusnya cair.' : ''}
+				paragrafmu.{mode === 'collab'
+					? ' Kalau paragrafmu menang dengan minimal satu suara, bonusnya cair.'
+					: ''}
 			</p>
 		{/if}
 

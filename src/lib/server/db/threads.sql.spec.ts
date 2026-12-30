@@ -443,7 +443,7 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 			'Win7',
 			'Raka menggenggam kuncinya dan akhirnya memecahkan catatan lama itu.'
 		);
-		await run(
+		const candWin = await run(
 			users.a,
 			`select public.submit_candidate('${s.round}', ${lit(winBody)}, ${proc},
 				${lit(
@@ -453,6 +453,8 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 					])
 				)}::jsonb)`
 		);
+		await markAllRead(users.b, s.id);
+		await run(users.b, `select public.cast_vote('${s.round}', '${candWin}')`);
 		await expireAndCloseRound(s.round);
 
 		// T1: last_paragraph_idx jadi 7, status tetap open. T3: status jadi closed, proposer_rewarded_at terisi.
@@ -489,11 +491,13 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 		const r8 = await psql(
 			`select id from public.rounds where story_id = '${s.id}' and status = 'open'`
 		);
-		await run(
+		const candNoKw = await run(
 			users.a,
 			`select public.submit_candidate('${r8}', ${lit(bodyWith('NoKw8', 'Hujan turun deras sepanjang malam.'))}, ${proc},
 				${lit(JSON.stringify([{ kind: 'claim', thread_id: t2, action: 'touch' }]))}::jsonb)`
 		);
+		await markAllRead(users.b, s.id);
+		await run(users.b, `select public.cast_vote('${r8}', '${candNoKw}')`);
 		await expireAndCloseRound(r8);
 		expect(await psql(`select last_paragraph_idx from public.threads where id = '${t2}'`)).toBe(
 			'2'
@@ -543,11 +547,13 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 			`select id from public.save_card('${s.paragraphs[0]}', ${st}, ${st + 'Lonceng perunggu'.length})`
 		);
 
-		await run(
+		const candCh2 = await run(
 			users.a,
 			`select public.submit_candidate('${s.round}', ${lit(bodyWith('Ch2Win', 'Suara lonceng kembali terdengar dari menara.'))}, ${proc},
 				${lit(JSON.stringify([{ kind: 'claim', thread_id: tId, action: 'close' }]))}::jsonb)`
 		);
+		await markAllRead(users.b, s.id);
+		await run(users.b, `select public.cast_vote('${s.round}', '${candCh2}')`);
 		await expireAndCloseRound(s.round);
 
 		// Lintas bab (+30) + tutup (+10), TIDAK ada touch_stale (+15).

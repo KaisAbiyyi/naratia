@@ -261,6 +261,58 @@ describe.skipIf(!available())(
 			}
 		});
 
+		it('menang tanpa suara: hanya +5 kembali, thread tetap diperbarui tanpa bonus, hasil ronde sesuai ledger', async () => {
+			const b1 = bodyWith('Sunyi1', 'Ada jam pasir retak.');
+			const s = await makeCollabStory({ bodies: [b1] });
+			const st = b1.indexOf('jam pasir');
+			const cardC = await run(
+				users.c,
+				`select id from public.save_card('${s.paragraphs[0]}', ${st}, ${st + 9})`
+			);
+			const threadId = await run(
+				users.c,
+				`select thread_id from public.propose_thread('${cardC}', 'Jam pasir')`
+			);
+			await run(users.a, `select * from public.support_thread('${threadId}')`);
+			await run(users.b, `select * from public.support_thread('${threadId}')`);
+			await markAllRead(users.a, s.id);
+			await run(users.a, `select id from public.save_card('${s.paragraphs[0]}', ${st}, ${st + 9})`);
+			const claim = lit(JSON.stringify([{ kind: 'claim', thread_id: threadId, action: 'touch' }]));
+			const submit = (round: string, tag: string) =>
+				run(
+					users.a,
+					`select public.submit_candidate('${round}', ${lit(bodyWith(tag, 'Jam pasir itu berhenti.'))}, ${procSlow}, ${claim}::jsonb)`
+				);
+			const beforeA = await balanceOf(users.a);
+			const beforeC = await balanceOf(users.c);
+			const paid = (round: string) =>
+				run(null, `select ink_paid from public.get_round_results('${round}')`);
+
+			await submit(s.round, 'Sunyi2');
+			await expireAndCloseRound(s.round);
+			expect(await balanceOf(users.a)).toBe(beforeA - 10 + 5);
+			expect(await balanceOf(users.c)).toBe(beforeC);
+			expect(await paid(s.round)).toBe('5');
+			expect(
+				await psql(
+					`select last_paragraph_idx, proposer_rewarded_at is null from public.threads where id = '${threadId}'`
+				)
+			).toBe('2|t');
+
+			// Ronde berikutnya mendapat suara: bonus pengusul belum hangus dan ikut cair.
+			const next = await psql(
+				`select id from public.rounds where story_id = '${s.id}' and status = 'open'`
+			);
+			await markAllRead(users.a, s.id);
+			await markAllRead(users.b, s.id);
+			const cand = await submit(next, 'Ramai3');
+			await run(users.b, `select public.cast_vote('${next}', '${cand}')`);
+			await expireAndCloseRound(next);
+			expect(await balanceOf(users.a)).toBe(beforeA - 20 + 5 + 30 + 5);
+			expect(await balanceOf(users.c)).toBe(beforeC + 10);
+			expect(await paid(next)).toBe('30');
+		});
+
 		it('usul thread -3, bonus pengusul +10 saat pertama diambil orang lain, buat cerita kolaborasi -40, solo gratis 0', async () => {
 			const b1 = bodyWith('Prop1', 'Ada lentera kaca yang retak.');
 			const s = await makeCollabStory({ bodies: [b1] });
@@ -287,11 +339,13 @@ describe.skipIf(!available())(
 				`select id from public.save_card('${s.paragraphs[0]}', ${st}, ${st + 'lentera kaca'.length})`
 			);
 			const beforeA = await balanceOf(users.a);
-			await run(
+			const candTake = await run(
 				users.a,
 				`select public.submit_candidate('${s.round}', ${lit(bodyWith('TakeC', 'Lentera itu menyala redup.'))}, ${procSlow},
 				${lit(JSON.stringify([{ kind: 'claim', thread_id: threadId, action: 'touch' }]))}::jsonb)`
 			);
+			await markAllRead(users.b, s.id);
+			await run(users.b, `select public.cast_vote('${s.round}', '${candTake}')`);
 			await expireAndCloseRound(s.round);
 
 			expect(await balanceOf(users.a)).toBe(beforeA - 10 + 30 + 5);

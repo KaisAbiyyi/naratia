@@ -6,7 +6,8 @@
 	import type { DailyTask } from '#lib/dummy/profile.ts';
 
 	interface Props {
-		tinta: number;
+		/** `null` = saldo belum bisa dimuat. */
+		tinta: number | null;
 		cards: number;
 		unreadNotifications?: number;
 		/** `null` = tamu. */
@@ -42,8 +43,10 @@
 			<Chip
 				tone="tinta"
 				icon="drop"
-				value={tinta}
-				label="Tinta {tinta}, lihat riwayat"
+				value={tinta ?? '–'}
+				label={tinta === null
+					? 'Saldo tinta belum bisa dimuat, lihat riwayat'
+					: `Tinta ${tinta}, lihat riwayat`}
 				onclick={onTinta}
 			/>
 			<Chip icon="card" value={cards} label="{cards} kartu kutipan" onclick={onCards} />

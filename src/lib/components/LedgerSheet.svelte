@@ -23,7 +23,7 @@
 
 	interface Props {
 		open: boolean;
-		balance: number;
+		balance: number | null;
 	}
 
 	let { open = $bindable(false), balance }: Props = $props();
@@ -82,7 +82,10 @@
 	});
 </script>
 
-<Sheet bind:open title="Riwayat tinta · {shownBalance}">
+<Sheet
+	bind:open
+	title={shownBalance === null ? 'Riwayat tinta' : `Riwayat tinta · ${shownBalance}`}
+>
 	<div class="daily" aria-label="Batas tinta harian baca dan suara">
 		<div class="daily-row">
 			<span>Jatah baca &amp; suara hari ini (WIB)</span>

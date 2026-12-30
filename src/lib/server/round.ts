@@ -83,6 +83,8 @@ export async function loadRoundTab(
 		body: r.body,
 		process: processLabel(r.process_json),
 		votes: r.vote_count,
+		/** Tinta yang benar-benar dibayar untuk hasil ronde ini, dari ledger. */
+		ink: r.ink_paid,
 		winner: r.is_winner,
 		disqualified: r.status === 'disqualified'
 	}));
