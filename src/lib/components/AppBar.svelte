@@ -43,7 +43,7 @@
 				tone="tinta"
 				icon="drop"
 				value={tinta}
-				label="Tinta {tinta}, lihat penjelasan"
+				label="Tinta {tinta}, lihat riwayat"
 				onclick={onTinta}
 			/>
 			<Chip icon="card" value={cards} label="{cards} kartu kutipan" onclick={onCards} />

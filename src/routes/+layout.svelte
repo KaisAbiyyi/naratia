@@ -2,8 +2,7 @@
 	import { onMount } from 'svelte';
 	import { browser, dev } from '$app/env';
 	import '#lib/styles/index.css';
-	import { AppBar, CardSheet, Sheet, Toaster } from '#lib/components/index.ts';
-	import { ECONOMY_DUMMY } from '#lib/dummy/home.ts';
+	import { AppBar, CardSheet, LedgerSheet, Toaster } from '#lib/components/index.ts';
 	import { PROFILE_DUMMY } from '#lib/dummy/profile.ts';
 	import type { LayoutProps } from './$types';
 
@@ -28,7 +27,7 @@
 <a class="skip" href="#main">Lewati ke konten</a>
 
 <AppBar
-	tinta={ECONOMY_DUMMY.tinta}
+	tinta={data.tinta}
 	cards={data.cards}
 	unreadNotifications={data.unreadNotifications}
 	username={data.viewer?.username ?? null}
@@ -43,13 +42,7 @@
 	{@render children()}
 </main>
 
-<Sheet bind:open={tintaOpen} title="Tinta kamu: {ECONOMY_DUMMY.tinta}">
-	<p>
-		Tinta adalah bahan bakar untuk ikut ronde. Kamu mendapatkannya dengan membaca, memilih, dan
-		menang. Kamu memakainya untuk mengirim kandidat paragraf.
-	</p>
-	<p class="muted">Riwayat tinta akan tampil di sini.</p>
-</Sheet>
+<LedgerSheet bind:open={tintaOpen} balance={data.tinta} />
 
 <CardSheet bind:open={cardsOpen} />
 

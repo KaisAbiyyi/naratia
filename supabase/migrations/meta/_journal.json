@@ -78,6 +78,13 @@
 			"when": 1798624526618,
 			"tag": "20261230095526_threads",
 			"breakpoints": true
+		},
+		{
+			"idx": 11,
+			"version": "7",
+			"when": 1798625210618,
+			"tag": "20261230100650_ink_ledger",
+			"breakpoints": true
 		}
 	]
 }

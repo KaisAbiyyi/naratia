@@ -20,3 +20,4 @@ export { default as EstafetSheet } from './EstafetSheet.svelte';
 export { default as NotificationMenu } from './NotificationMenu.svelte';
 export { default as ThreadsPanel } from './ThreadsPanel.svelte';
 export { default as ThreadClaimPicker } from './ThreadClaimPicker.svelte';
+export { default as LedgerSheet } from './LedgerSheet.svelte';

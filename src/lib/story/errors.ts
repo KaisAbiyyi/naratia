@@ -55,7 +55,10 @@ const MESSAGES: Record<string, string> = {
 	thread_not_found: 'Thread tidak ditemukan.',
 	thread_not_proposed: 'Thread ini sudah resmi atau tidak bisa didukung lagi.',
 	thread_expired: 'Usulan thread ini sudah kedaluwarsa.',
-	already_supported: 'Kamu sudah mendukung usulan thread ini.'
+	already_supported: 'Kamu sudah mendukung usulan thread ini.',
+	insufficient_ink:
+		'Tinta kamu tidak cukup untuk aksi ini. Drafmu tetap aman — baca paragraf baru atau beri suara untuk mengumpulkan tinta dulu.',
+	ledger_immutable: 'Riwayat tinta tidak bisa diubah.'
 };
 
 export function storyErrorMessage(dbMessage: string): string {

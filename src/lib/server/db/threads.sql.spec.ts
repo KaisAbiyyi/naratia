@@ -152,7 +152,7 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 
 		// Panggilan lama 6 argumen untuk create_story dan 3 argumen untuk submit_candidate.
 		const slug = await run(
-			users.a,
+			users.c,
 			`select public.create_story('Judul Lama', 'Misteri', 'collab', ${lit(bodyWith('Pembuka'))}, ${proc}, false)`
 		);
 		expect(slug).toMatch(/^judul-lama-/);
@@ -465,7 +465,7 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 			)
 		).toBe('closed|7|t');
 
-		// Bonus menunggu pembayaran:
+		// Bonus thread langsung dibayar ke ledger oleh hook_pay_ink (WP-08):
 		// T1 -> touch_stale +15 (stale_count = 5, dari 6 - 1!) untuk user A
 		// T3 -> touch_normal +5 (stale_count = 1, dari 6 - 5) untuk user A
 		// T3 -> close +10 untuk user A
@@ -478,10 +478,10 @@ describe.skipIf(!available())('WP-07 SQL Threads (Postgres lokal)', { timeout: 9
 		`);
 		expect(bonuses).toBe(
 			[
-				'close|10|1|pending|t|f',
-				'proposer_reward|10|1|pending|f|t',
-				'touch_normal|5|1|pending|t|f',
-				'touch_stale|15|5|pending|t|f'
+				'close|10|1|paid|t|f',
+				'proposer_reward|10|1|paid|f|t',
+				'touch_normal|5|1|paid|t|f',
+				'touch_stale|15|5|paid|t|f'
 			].join('\n')
 		);
 

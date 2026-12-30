@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { checkConstraintWarning } from '#lib/game/constraints.ts';
+	import { ECONOMY } from '#lib/game/economy.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -88,7 +89,11 @@
 		</div>
 		<ThreadClaimPicker threads={data.threads} {body} mode={data.story.mode} {getSelection} />
 		<Button type="submit" variant="primary" block disabled={!valid || sending}>
-			{sending ? 'Menyimpan…' : data.round ? 'Kirim kandidat' : 'Tambahkan ke cerita'}
+			{sending
+				? 'Menyimpan…'
+				: data.round
+					? `Kirim kandidat · −${ECONOMY.candidateSubmitCost} tinta`
+					: 'Tambahkan ke cerita'}
 		</Button>
 		{#if data.round}
 			<p class="context">

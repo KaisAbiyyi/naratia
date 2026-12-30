@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { ECONOMY } from '#lib/game/economy.ts';
 	import { THREAD_BONUS, THREAD_LABEL_MAX, THREAD_LABEL_MIN } from '#lib/game/threads.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import type { BoardThread, ThreadsTab } from '#lib/server/threads.ts';
@@ -288,7 +289,7 @@
 			use:enhance={() => {
 				proposing = true;
 				return async ({ result, update }) => {
-					await update();
+					await update({ reset: false });
 					proposing = false;
 					if (result.type === 'success') {
 						const data = result.data as { merged?: boolean; promoted?: boolean } | undefined;
@@ -340,13 +341,19 @@
 					: ''}
 			</p>
 
+			{#if error}<p class="note-box bad" role="alert">{error}</p>{/if}
+
 			<Button
 				type="submit"
 				variant="primary"
 				block
 				disabled={proposing || proposeName.trim().length < THREAD_LABEL_MIN || !pickedCardId}
 			>
-				{proposing ? 'Mengirim…' : 'Kirim usulan thread'}
+				{proposing
+					? 'Mengirim…'
+					: mode === 'collab'
+						? `Kirim usulan thread · −${ECONOMY.threadProposeCost} tinta`
+						: 'Kirim usulan thread'}
 			</Button>
 		</form>
 	{/if}

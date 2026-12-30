@@ -10,37 +10,44 @@ for (const [key, value] of Object.entries(loadEnv('', process.cwd(), ''))) {
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.{ts,js}',
+	// Semua tes berbagi satu database dev & 3 akun uji dengan saldo tinta asli: jalankan berurutan.
+	workers: 1,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? [['github'], ['list']] : 'list',
 	use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
 	projects: [
-		// "siap" berjalan sebelum hp/desktop, "bersih" sesudah keduanya selesai.
+		// "siap" berjalan sebelum hp, "siap-desktop" sebelum desktop, "bersih" di paling akhir.
 		{ name: 'siap', testMatch: '**/*.setup.ts', teardown: 'bersih' },
 		{ name: 'bersih', testMatch: '**/*.teardown.ts' },
 		{
 			name: 'hp',
 			dependencies: ['siap'],
-			testIgnore: '**/bab-contoh.e2e.ts',
+			testIgnore: ['**/bab-contoh.e2e.ts', '**/threads-tinta.e2e.ts'],
 			use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
 		},
 		{
+			name: 'siap-desktop',
+			dependencies: ['hp'],
+			testMatch: '**/*.setup.ts'
+		},
+		{
 			name: 'desktop',
-			dependencies: ['siap'],
-			testIgnore: '**/bab-contoh.e2e.ts',
+			dependencies: ['siap-desktop'],
+			testIgnore: ['**/bab-contoh.e2e.ts', '**/threads-tinta.e2e.ts'],
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
 		},
 		// Tes yang mengubah cerita contoh lewat /dev berjalan berurutan sesudah hp/desktop.
 		{
 			name: 'hp-bab',
-			dependencies: ['hp', 'desktop'],
-			testMatch: '**/bab-contoh.e2e.ts',
+			dependencies: ['desktop'],
+			testMatch: ['**/bab-contoh.e2e.ts', '**/threads-tinta.e2e.ts'],
 			use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } }
 		},
 		{
 			name: 'desktop-bab',
 			dependencies: ['hp-bab'],
-			testMatch: '**/bab-contoh.e2e.ts',
+			testMatch: ['**/bab-contoh.e2e.ts', '**/threads-tinta.e2e.ts'],
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
 		}
 	],

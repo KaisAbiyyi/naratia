@@ -92,6 +92,35 @@ export type Database = {
 					}
 				];
 			};
+			daily_progress: {
+				Row: {
+					day: string;
+					read_vote_tinta: number;
+					tasks_json: Json;
+					updated_at: string;
+					user_id: string;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: Rel[];
+			};
+			ledger: {
+				Row: {
+					balance_after: number;
+					created_at: string;
+					delta: number;
+					id: number;
+					idempotency_key: string;
+					label: string;
+					reason: string;
+					ref_id: string;
+					ref_type: string;
+					user_id: string;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: Rel[];
+			};
 			notifications: {
 				Row: {
 					created_at: string;
@@ -454,6 +483,7 @@ export type Database = {
 			dev_close_chapter_vote: { Args: { p_story_id: string }; Returns: string };
 			dev_close_round: { Args: { p_story_id: string }; Returns: string };
 			dev_reset_sample: { Args: never; Returns: undefined };
+			dev_run_prototype_scenario: { Args: never; Returns: Json };
 			dev_set_chapter_size: { Args: { p_size: number; p_story_id: string }; Returns: number };
 			get_round_results: {
 				Args: { p_round_id: string };
@@ -471,6 +501,7 @@ export type Database = {
 			};
 			mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
 			my_candidate_ids: { Args: { p_round_id: string }; Returns: string[] };
+			my_ink_balance: { Args: never; Returns: number };
 			pick_winner: { Args: { p_candidate_id: string; p_round_id: string }; Returns: undefined };
 			propose_thread: {
 				Args: { p_card_id: string; p_name: string };

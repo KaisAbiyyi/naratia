@@ -174,20 +174,40 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-07',
 		title: 'Threads',
 		milestone: 'M2',
-		status: 'backlog',
+		status: 'dikerjakan',
 		checks: [
-			{ text: 'Langkah 3–4 prototipe berjalan dengan data asli.' },
-			{ text: 'Ambil thread basi lalu menang. Thread berpindah jadi "baru disentuh".' }
+			{
+				text: 'Masuk sebagai kamu_uji lalu Reset data contoh di /dev. Buka Mercusuar Pulau Garam: frasa thread menyala pink, dan saat dikutip (kuning) tumpukannya tetap terbaca.',
+				href: '/dev?tab=akun'
+			},
+			{
+				text: 'Buka tab Threads: cek papan urut basi (Kunci kuningan +15 di atas), dukung usulan pembaca hingga 3/3 resmi, dan usulkan thread baru dari kartu kutipanmu.',
+				href: '/cerita/mercusuar-pulau-garam?tab=threads'
+			},
+			{
+				text: 'Simpan kartu ¶1 (kunci kuningan), ambil thread Kunci kuningan saat menulis kandidat ronde 7, tutup ronde di /dev: Kunci kuningan pindah jadi "baru disentuh" (¶7).',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			}
 		]
 	},
 	{
 		id: 'WP-08',
 		title: 'Tinta & ledger',
 		milestone: 'M3',
-		status: 'backlog',
+		status: 'dikerjakan',
 		checks: [
-			{ text: 'Jalankan skenario di /dev. Riwayat tinta sama dengan langkah terakhir prototipe.' },
-			{ text: 'Baca dan pilih sampai batas harian. Tinta berhenti bertambah.' }
+			{
+				text: 'Di /dev tab Ronde, klik "Jalankan skenario prototipe". Cek urutan riwayat dan saldo akhir kamu_uji = 105 (50 +12 baca +3 suara −10 kirim +5 sprint +30 menang +15 thread basi).',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Ketuk chip tinta di header untuk membuka sheet Riwayat tinta (dimuat bertahap) dan cek rincian bayaran di sheet Hasil ronde 7.',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			},
+			{
+				text: 'Uji batas harian 25/hari WIB: baca & beri suara sampai 25/25, tinta berhenti bertambah tapi status terbaca dan gerbang membaca tetap terbuka.',
+				href: '/cerita/mercusuar-pulau-garam'
+			}
 		]
 	},
 	{

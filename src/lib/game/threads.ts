@@ -3,6 +3,10 @@
  * Angka dan daftar stopword harus sama dengan migrasi `*_threads.sql` (dicek oleh threads.spec.ts).
  */
 
+import { THREAD_BONUS } from './economy';
+
+export { THREAD_BONUS };
+
 export const THREAD_SUPPORT_THRESHOLD = 3;
 export const THREAD_EXPIRE_PARAGRAPHS = 20;
 export const THREAD_MAX_CLAIMS = 2;
@@ -10,14 +14,6 @@ export const THREAD_MAX_MARKS = 2;
 export const THREAD_STALE_THRESHOLD = 5;
 export const THREAD_LABEL_MIN = 2;
 export const THREAD_LABEL_MAX = 80;
-
-export const THREAD_BONUS = {
-	touchNormal: 5,
-	touchStale: 15,
-	touchCrossChapter: 30,
-	close: 10,
-	proposer: 10
-} as const;
 
 /** Daftar stopword Bahasa Indonesia yang sama persis dengan `private.thread_keywords`. */
 export const THREAD_STOPWORDS: readonly string[] = [

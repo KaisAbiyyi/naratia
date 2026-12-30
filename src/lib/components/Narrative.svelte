@@ -38,6 +38,8 @@
 	let { paragraphs, gate, base, reader }: Props = $props();
 
 	const recorder = new ReadRecorder(() => {
+		// Perbarui chip tinta di header saat paragraf baru selesai dibaca.
+		void invalidate('naratia:tinta');
 		// Bab ini selesai tapi masih ada sisa: minta server menunjukkan paragraf berikutnya.
 		if (paragraphs.every((p) => !isUnread(p)) && read < total) void invalidate('naratia:baca');
 	});

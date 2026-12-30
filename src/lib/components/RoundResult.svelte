@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ECONOMY, roundWinPayout } from '#lib/game/economy.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import type { RoundTab } from '#lib/server/round.ts';
 	import Button from './Button.svelte';
@@ -15,6 +16,8 @@
 
 	let open = $state(false);
 	const winner = $derived(last.rows.find((r) => r.winner));
+	const cleanLosers = $derived(last.rows.filter((r) => !r.winner && !r.disqualified));
+	const winPay = $derived(roundWinPayout(last.preset));
 	const most = $derived(Math.max(1, ...last.rows.map((r) => r.votes)));
 </script>
 
@@ -46,8 +49,11 @@
 		</li>
 		{#if winner}
 			<li>
-				<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
-				<p>{last.reason}</p>
+				<div class="bonus-row">
+					<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
+					<span class="val">+{winPay.amount}</span>
+				</div>
+				<p>{last.reason} Hadiah pemenang {ECONOMY.roundWinBase} × {winPay.label}.</p>
 			</li>
 			{#each last.threadBonuses as b (b.id)}
 				<li>
@@ -61,6 +67,18 @@
 					</p>
 				</li>
 			{/each}
+			{#if cleanLosers.length > 0}
+				<li>
+					<div class="bonus-row">
+						<b>Pengembalian kalah bersih</b>
+						<span class="val">+{ECONOMY.candidateCleanLossRefund}</span>
+					</div>
+					<p>
+						{cleanLosers.map((r) => (r.mine ? 'Kamu' : r.author)).join(', ')} mendapat +{ECONOMY.candidateCleanLossRefund}
+						tinta kembali karena kalah tanpa keberatan sah.
+					</p>
+				</li>
+			{/if}
 			<li>
 				<b>Tulisannya jadi ¶{last.paragraph}</b>
 				<p>{winner.mine ? 'Kamu' : winner.author} juga jadi pemegang estafet ronde berikutnya.</p>

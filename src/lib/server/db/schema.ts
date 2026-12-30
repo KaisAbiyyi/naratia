@@ -9,8 +9,10 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
 	boolean,
 	check,
+	date,
 	index,
 	integer,
 	jsonb,
@@ -552,5 +554,76 @@ export const threadBonuses = pgTable(
 		check('thread_bonuses_amount_check', sql`${t.amount} > 0`),
 		check('thread_bonuses_status_check', sql`${t.status} in ('pending', 'paid')`),
 		readableByAll('thread_bonuses')
+	]
+).enableRLS();
+
+// --- WP-08 · Tinta & ledger --------------------------------------------------
+// Ledger hanya boleh di-insert (append-only). balance_after + index (user_id, id desc)
+// membuat pembacaan saldo O(1) tanpa SUM. Pembayaran idempoten lewat unique (user_id, idempotency_key).
+
+export const ledger = pgTable(
+	'ledger',
+	{
+		id: bigint('id', { mode: 'number' }).generatedAlwaysAsIdentity().primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		delta: integer('delta').notNull(),
+		balanceAfter: integer('balance_after').notNull(),
+		reason: text('reason').notNull(),
+		label: text('label').notNull(),
+		refType: text('ref_type').notNull(),
+		refId: uuid('ref_id').notNull(),
+		idempotencyKey: text('idempotency_key').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		// Jalur panas: baca saldo (LIMIT 1) & riwayat bertahap (keyset pagination).
+		index('ledger_user_id_desc_idx').on(t.userId, t.id.desc()),
+		uniqueIndex('ledger_user_idempotency_key').on(t.userId, t.idempotencyKey),
+		check('ledger_delta_nonzero', sql`${t.delta} <> 0`),
+		check('ledger_balance_nonneg', sql`${t.balanceAfter} >= 0`),
+		check(
+			'ledger_reason_check',
+			sql`${t.reason} in (
+				'initial_balance',
+				'read_paragraph',
+				'cast_vote',
+				'candidate_submit',
+				'sprint_bonus',
+				'round_win',
+				'candidate_refund',
+				'thread_propose',
+				'thread_touch_normal',
+				'thread_touch_stale',
+				'thread_touch_cross_chapter',
+				'thread_close',
+				'thread_proposer_reward',
+				'story_create'
+			)`
+		),
+		readableByOwner('ledger')
+	]
+).enableRLS();
+
+export const dailyProgress = pgTable(
+	'daily_progress',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		/** Hari kalender WIB (Asia/Jakarta). */
+		day: date('day').notNull(),
+		/** Gabungan tinta baca + suara hari ini, maksimal 25. */
+		readVoteTinta: integer('read_vote_tinta').notNull().default(0),
+		tasksJson: jsonb('tasks_json')
+			.notNull()
+			.default(sql`'{}'::jsonb`),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ name: 'daily_progress_pkey', columns: [t.userId, t.day] }),
+		check('daily_progress_read_vote_nonneg', sql`${t.readVoteTinta} >= 0`),
+		readableByOwner('daily_progress')
 	]
 ).enableRLS();
