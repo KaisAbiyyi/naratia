@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { WP_MAP, currentWp, doneCount, lastDoneWp, nextWp } from '../src/lib/dev/wp-map.ts';
 
 // Server e2e berjalan dengan PUBLIC_DEV_PANEL=1 (lihat playwright.config.ts).
 test.describe('Panel /dev', () => {
@@ -9,10 +10,13 @@ test.describe('Panel /dev', () => {
 			'aria-selected',
 			'true'
 		);
-		await expect(page.getByText('5 dari 13 WP selesai.')).toBeVisible();
-		await expect(page.getByText('WP-06 · Gerbang membaca & kartu kutipan')).toBeVisible();
-		await expect(page.getByText('WP-05 · Pemegang estafet, bab & cerita tidur')).toBeVisible();
-		await expect(page.getByText('WP-07 · Threads')).toBeVisible();
+		await expect(
+			page.getByText(`${doneCount(WP_MAP)} dari ${WP_MAP.length} WP selesai.`)
+		).toBeVisible();
+		// Diambil dari Peta WP supaya tes tidak basi setiap kali status WP berubah.
+		for (const wp of [lastDoneWp(WP_MAP), currentWp(WP_MAP), nextWp(WP_MAP)]) {
+			if (wp) await expect(page.getByText(`${wp.id} · ${wp.title}`).first()).toBeVisible();
+		}
 	});
 
 	test('tab bisa dibuka lewat tautan dan keyboard, dan URL ikut berubah', async ({ page }) => {

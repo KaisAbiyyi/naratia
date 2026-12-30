@@ -308,6 +308,15 @@
 	.summary::-webkit-details-marker {
 		display: none;
 	}
+	/* Tanda bahwa kotak ini bisa dibuka dan ditutup. */
+	.summary b::before {
+		content: '+';
+		display: inline-block;
+		width: 1.1em;
+	}
+	.box[open] > .summary b::before {
+		content: '−';
+	}
 	.hint {
 		font-size: 12.5px;
 		color: var(--muted);

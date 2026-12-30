@@ -60,7 +60,8 @@
 		void paragraphs;
 		return {};
 	});
-	let saving = false;
+	/** Kutipan yang sedang dikirim. Per kutipan, supaya kartu lain tetap bisa disimpan sambil menunggu. */
+	let saving: string[] = [];
 
 	const rendered = $derived(
 		paragraphs.map((p) => {
@@ -82,8 +83,9 @@
 	async function save(p: Rendered, range: Range) {
 		if (!reader) return toast.show('Masuk dulu untuk menyimpan kartu kutipan.');
 		if (hasCard(p, range)) return toast.show('Bagian ini sudah ada di kartumu.');
-		if (saving) return;
-		saving = true;
+		const key = `${p.id}:${range.start}:${range.end}`;
+		if (saving.includes(key)) return;
+		saving = [...saving, key];
 		try {
 			const card = await saveCard(p.id, range);
 			added = { ...added, [p.id]: [...(added[p.id] ?? []), card] };
@@ -92,7 +94,7 @@
 		} catch (e) {
 			toast.show((e as Error).message);
 		} finally {
-			saving = false;
+			saving = saving.filter((k) => k !== key);
 		}
 	}
 

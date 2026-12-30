@@ -174,7 +174,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-07',
 		title: 'Threads',
 		milestone: 'M2',
-		status: 'dikerjakan',
+		status: 'review',
 		checks: [
 			{
 				text: 'Masuk sebagai kamu_uji lalu Reset data contoh di /dev. Buka Mercusuar Pulau Garam: frasa thread menyala pink, dan saat dikutip (kuning) tumpukannya tetap terbaca.',
@@ -194,7 +194,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-08',
 		title: 'Tinta & ledger',
 		milestone: 'M3',
-		status: 'dikerjakan',
+		status: 'review',
 		checks: [
 			{
 				text: 'Di /dev tab Ronde, klik "Jalankan skenario prototipe". Cek urutan riwayat dan saldo akhir kamu_uji = 105 (50 +12 baca +3 suara −10 kirim +5 sprint +30 menang +15 thread basi).',

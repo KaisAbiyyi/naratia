@@ -55,6 +55,7 @@ test.describe('WP-07 & WP-08: Threads, Tinta & Ledger', () => {
 			.getByRole('dialog', { name: 'Kutip dari ¶3' })
 			.getByRole('button', { name: /foto lama/i })
 			.click();
+		await expect(page.locator('#p-3 .carded')).toContainText(/foto lama/i);
 
 		// Buka tab Threads: Kunci kuningan (+15) paling atas, punya kartu ¶1.
 		await page.getByRole('tab', { name: /Threads/ }).click();
