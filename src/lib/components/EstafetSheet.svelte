@@ -265,7 +265,6 @@
 		padding-left: 18px;
 		color: var(--muted);
 		font-size: 13px;
-		opacity: 0.78;
 	}
 	.err {
 		padding: 10px 12px;
