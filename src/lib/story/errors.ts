@@ -28,7 +28,19 @@ const MESSAGES: Record<string, string> = {
 	empty_quote: 'Pilih teksnya dulu.',
 	quote_too_long: 'Kutipannya terlalu panjang. Pilih bagian yang lebih pendek.',
 	card_limit_reached: 'Kartumu sudah 500. Hapus beberapa dulu.',
-	pick_not_allowed: 'Waktu memilih pemenang sudah lewat.'
+	pick_not_allowed: 'Waktu memilih pemenang sudah lewat.',
+	invalid_preset: 'Pilih durasi ronde yang tersedia.',
+	invalid_constraint: 'Pilih constraint dari daftar yang tersedia.',
+	round_already_configured: 'Ronde ini sudah kamu atur sebelumnya.',
+	round_has_candidates: 'Sudah ada kandidat masuk, jadi pengaturan ronde tidak bisa diubah.',
+	constraint_locked: 'Butuh minimal 3 paragraf diterima di cerita ini untuk memasang constraint.',
+	invalid_chapter_choice: 'Pilih lanjut atau tamat.',
+	chapter_not_found: 'Bab tidak ditemukan.',
+	chapter_vote_closed: 'Voting akhir bab sudah ditutup.',
+	already_voted_chapter: 'Kamu sudah memilih di voting akhir bab ini.',
+	invalid_chapter_size: 'Ukuran bab hanya bisa 5 atau 20.',
+	chapter_vote_not_found: 'Tidak ada voting akhir bab yang sedang berjalan di cerita ini.',
+	no_open_chapter: 'Tidak ada bab yang terbuka di cerita ini.'
 };
 
 export function storyErrorMessage(dbMessage: string): string {

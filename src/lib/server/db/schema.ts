@@ -101,11 +101,24 @@ export const chapters = pgTable(
 		status: text('status', { enum: ['open', 'voting', 'closed'] })
 			.notNull()
 			.default('open'),
+		// WP-05: tenggat & hasil voting akhir bab, serta pemegang estafet untuk bab berikutnya.
+		votingClosesAt: timestamp('voting_closes_at', { withTimezone: true }),
+		nextHolderId: uuid('next_holder_id').references(() => profiles.id),
+		votingOutcome: text('voting_outcome', { enum: ['continue', 'end'] }),
+		continueVotes: integer('continue_votes'),
+		endVotes: integer('end_votes'),
 		createdAt: createdAt()
 	},
 	(t) => [
 		uniqueIndex('chapters_story_number_key').on(t.storyId, t.number),
+		index('chapters_voting_closes_idx')
+			.on(t.votingClosesAt)
+			.where(sql`${t.status} = 'voting'`),
 		check('chapters_status_check', sql`${t.status} in ('open', 'voting', 'closed')`),
+		check(
+			'chapters_voting_outcome_check',
+			sql`${t.votingOutcome} is null or ${t.votingOutcome} in ('continue', 'end')`
+		),
 		readableByAll('chapters')
 	]
 ).enableRLS();
@@ -135,6 +148,8 @@ export const paragraphs = pgTable(
 		uniqueIndex('paragraphs_story_idx_key').on(t.storyId, t.idx),
 		index('paragraphs_chapter_idx').on(t.chapterId, t.idx),
 		index('paragraphs_author_idx').on(t.authorId),
+		// WP-05: cek syarat >= 3 paragraf per cerita dan penerima notifikasi ronde hampir ditutup.
+		index('paragraphs_story_author_idx').on(t.storyId, t.authorId),
 		check('paragraphs_body_length', sql`char_length(${t.body}) between 1 and 2000`),
 		readableByAll('paragraphs')
 	]
@@ -164,7 +179,10 @@ export const rounds = pgTable(
 		winnerCandidateId: uuid('winner_candidate_id'),
 		// WP-04: ronde sudah diperpanjang karena tanpa suara; batas waktu pemegang estafet memilih.
 		voteExtended: boolean('vote_extended').notNull().default(false),
-		pickUntil: timestamp('pick_until', { withTimezone: true })
+		pickUntil: timestamp('pick_until', { withTimezone: true }),
+		// WP-05: waktu pemegang estafet mengatur ronde (1x saja) dan waktu kirim notif hampir tutup.
+		holderConfiguredAt: timestamp('holder_configured_at', { withTimezone: true }),
+		closingNotifiedAt: timestamp('closing_notified_at', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('rounds_story_number_key').on(t.storyId, t.number),
@@ -175,6 +193,11 @@ export const rounds = pgTable(
 		index('rounds_open_closes_idx')
 			.on(t.closesAt)
 			.where(sql`${t.status} = 'open'`),
+		index('rounds_open_closing_notif_idx')
+			.on(t.closesAt)
+			.where(
+				sql`${t.status} = 'open' and ${t.closingNotifiedAt} is null and ${t.pickUntil} is null`
+			),
 		check('rounds_preset_check', sql`${t.preset} in ('kilat', 'normal', 'panjang')`),
 		check('rounds_status_check', sql`${t.status} in ('open', 'closed')`),
 		readableByAll('rounds')
@@ -302,5 +325,66 @@ export const cards = pgTable(
 		check('cards_snapshot_length', sql`char_length(${t.snapshot}) between 1 and 1000`),
 		check('cards_value_check', sql`${t.value} >= 1`),
 		readableByOwner('cards')
+	]
+).enableRLS();
+
+// --- WP-05 · Pemegang estafet, bab & notifikasi ------------------------------
+// Penghitung notifikasi belum dibaca ada di private.notification_counters (dijaga trigger).
+
+export const chapterVotes = pgTable(
+	'chapter_votes',
+	{
+		chapterId: uuid('chapter_id')
+			.notNull()
+			.references(() => chapters.id, { onDelete: 'cascade' }),
+		voterId: uuid('voter_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		choice: text('choice', { enum: ['continue', 'end'] }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		primaryKey({ name: 'chapter_votes_pkey', columns: [t.chapterId, t.voterId] }),
+		index('chapter_votes_voter_idx').on(t.voterId),
+		check('chapter_votes_choice_check', sql`${t.choice} in ('continue', 'end')`),
+		// Suara akhir bab rahasia sampai voting ditutup; orang hanya melihat suaranya sendiri.
+		pgPolicy('chapter_votes_select_own', {
+			for: 'select',
+			to: authenticatedRole,
+			using: sql`${t.voterId} = (select auth.uid())`
+		})
+	]
+).enableRLS();
+
+export const notifications = pgTable(
+	'notifications',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		kind: text('kind', { enum: ['round_won', 'round_closing_soon'] }).notNull(),
+		storyId: uuid('story_id')
+			.notNull()
+			.references(() => stories.id, { onDelete: 'cascade' }),
+		roundId: uuid('round_id')
+			.notNull()
+			.references(() => rounds.id, { onDelete: 'cascade' }),
+		storySlug: text('story_slug').notNull(),
+		storyTitle: text('story_title').notNull(),
+		roundNumber: integer('round_number').notNull(),
+		readAt: timestamp('read_at', { withTimezone: true }),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('notifications_unique_event_key').on(t.userId, t.kind, t.roundId),
+		index('notifications_user_created_idx').on(t.userId, t.createdAt.desc(), t.id.desc()),
+		index('notifications_user_unread_idx')
+			.on(t.userId)
+			.where(sql`${t.readAt} is null`),
+		index('notifications_story_idx').on(t.storyId),
+		index('notifications_round_idx').on(t.roundId),
+		check('notifications_kind_check', sql`${t.kind} in ('round_won', 'round_closing_soon')`),
+		readableByOwner('notifications')
 	]
 ).enableRLS();

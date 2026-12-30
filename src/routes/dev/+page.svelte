@@ -56,7 +56,12 @@
 			{:else if value === 'akun'}
 				<AccountSwitcher {...data.accounts} {form} />
 			{:else if value === 'ronde'}
-				<RoundTools rounds={data.rounds} ready={data.accounts.currentIsTest} {form} />
+				<RoundTools
+					rounds={data.rounds}
+					sampleChapters={data.sampleChapters}
+					ready={data.accounts.currentIsTest}
+					{form}
+				/>
 			{:else}
 				<ComponentGallery />
 			{/if}

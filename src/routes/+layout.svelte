@@ -30,6 +30,7 @@
 <AppBar
 	tinta={ECONOMY_DUMMY.tinta}
 	cards={data.cards}
+	unreadNotifications={data.unreadNotifications}
 	username={data.viewer?.username ?? null}
 	streakDays={PROFILE_DUMMY.streakDays}
 	tasks={PROFILE_DUMMY.tasks}

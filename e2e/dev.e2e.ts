@@ -9,10 +9,10 @@ test.describe('Panel /dev', () => {
 			'aria-selected',
 			'true'
 		);
-		await expect(page.getByText('2 dari 13 WP selesai.')).toBeVisible();
-		await expect(page.getByText('WP-02 · Supabase, auth, skema inti & data contoh')).toBeVisible();
-		await expect(page.getByText('WP-03 · Baca & tulis cerita (solo)')).toBeVisible();
+		await expect(page.getByText('5 dari 13 WP selesai.')).toBeVisible();
+		await expect(page.getByText('WP-06 · Gerbang membaca & kartu kutipan')).toBeVisible();
 		await expect(page.getByText('WP-05 · Pemegang estafet, bab & cerita tidur')).toBeVisible();
+		await expect(page.getByText('WP-07 · Threads')).toBeVisible();
 	});
 
 	test('tab bisa dibuka lewat tautan dan keyboard, dan URL ikut berubah', async ({ page }) => {

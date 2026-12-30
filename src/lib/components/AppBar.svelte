@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Chip from './Chip.svelte';
+	import NotificationMenu from './NotificationMenu.svelte';
 	import ProfileMenu from './ProfileMenu.svelte';
 	import type { DailyTask } from '#lib/dummy/profile.ts';
 
 	interface Props {
 		tinta: number;
 		cards: number;
+		unreadNotifications?: number;
 		/** `null` = tamu. */
 		username: string | null;
 		streakDays: number;
@@ -19,6 +21,7 @@
 	let {
 		tinta,
 		cards,
+		unreadNotifications = 0,
 		username,
 		streakDays,
 		tasks,
@@ -44,6 +47,7 @@
 				onclick={onTinta}
 			/>
 			<Chip icon="card" value={cards} label="{cards} kartu kutipan" onclick={onCards} />
+			<NotificationMenu unread={unreadNotifications} />
 		{/if}
 		<ProfileMenu {username} {streakDays} {tasks} />
 	</div>
@@ -61,19 +65,24 @@
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 6px;
 		width: min(100%, var(--col));
 		height: 64px;
 		margin-inline: auto;
 		padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
 			max(var(--gutter), env(safe-area-inset-right, 0px));
 	}
+	@media (min-width: 440px) {
+		.row {
+			gap: 8px;
+		}
+	}
 	.logo {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
 		font-weight: 800;
-		font-size: 23px;
+		font-size: 22px;
 		letter-spacing: -0.04em;
 		text-transform: lowercase;
 		text-decoration: none;
@@ -82,8 +91,8 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
-		padding: 0 6px;
-		font-size: 12px;
+		padding: 0 4px;
+		font-size: 11.5px;
 		font-weight: 800;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;

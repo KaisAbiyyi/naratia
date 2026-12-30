@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { checkConstraintWarning } from '#lib/game/constraints.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -12,6 +13,10 @@
 	let body = $state(form?.body ?? '');
 	let valid = $state(false);
 	let sending = $state(false);
+
+	const constraintWarning = $derived(
+		checkConstraintWarning(data.round?.constraintKey ?? null, body)
+	);
 </script>
 
 <svelte:head>
@@ -63,6 +68,11 @@
 		}}
 	>
 		<ParagraphEditor label="Paragraf lanjutan" bind:value={body} bind:valid error={form?.error} />
+		<div aria-live="polite">
+			{#if constraintWarning}
+				<p class="constraint-warn">{constraintWarning}</p>
+			{/if}
+		</div>
 		<Button type="submit" variant="primary" block disabled={!valid || sending}>
 			{sending ? 'Menyimpan…' : data.round ? 'Kirim kandidat' : 'Tambahkan ke cerita'}
 		</Button>
@@ -110,6 +120,15 @@
 		background: var(--warn-soft);
 		color: var(--warn);
 		font-size: 13px;
+	}
+	.constraint-warn {
+		padding: 10px 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+		background: var(--warn-soft);
+		color: var(--warn);
+		font-size: 13px;
+		font-weight: 700;
 	}
 	em {
 		font-family: var(--f-story);

@@ -53,5 +53,14 @@
 	{:else if name === 'system'}
 		<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" />
 		<path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+	{:else if name === 'bell'}
+		<path
+			d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linejoin="round"
+		/>
+		<path d="M10 20a2 2 0 0 0 4 0" fill="currentColor" />
 	{/if}
 </svg>

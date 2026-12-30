@@ -53,8 +53,33 @@ export type Database = {
 					}
 				];
 			};
+			chapter_votes: {
+				Row: { chapter_id: string; choice: string; created_at: string; voter_id: string };
+				Insert: never;
+				Update: never;
+				Relationships: [
+					{
+						foreignKeyName: 'chapter_votes_chapter_id_chapters_id_fk';
+						columns: ['chapter_id'];
+						isOneToOne: false;
+						referencedRelation: 'chapters';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 			chapters: {
-				Row: { created_at: string; id: string; number: number; status: string; story_id: string };
+				Row: {
+					continue_votes: number | null;
+					created_at: string;
+					end_votes: number | null;
+					id: string;
+					next_holder_id: string | null;
+					number: number;
+					status: string;
+					story_id: string;
+					voting_closes_at: string | null;
+					voting_outcome: string | null;
+				};
 				Insert: never;
 				Update: never;
 				Relationships: [
@@ -66,6 +91,23 @@ export type Database = {
 						referencedColumns: ['id'];
 					}
 				];
+			};
+			notifications: {
+				Row: {
+					created_at: string;
+					id: string;
+					kind: string;
+					read_at: string | null;
+					round_id: string;
+					round_number: number;
+					story_id: string;
+					story_slug: string;
+					story_title: string;
+					user_id: string;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: Rel[];
 			};
 			paragraphs: {
 				Row: {
@@ -141,8 +183,10 @@ export type Database = {
 				Row: {
 					candidate_count: number;
 					closes_at: string;
+					closing_notified_at: string | null;
 					constraint_key: string | null;
 					extended_count: number;
+					holder_configured_at: string | null;
 					holder_id: string | null;
 					id: string;
 					number: number;
@@ -227,12 +271,21 @@ export type Database = {
 					paragraph_idx: number;
 				}[];
 			};
+			cast_chapter_vote: {
+				Args: { p_chapter_id: string; p_choice: string };
+				Returns: undefined;
+			};
 			cast_vote: { Args: { p_candidate_id: string; p_round_id: string }; Returns: undefined };
 			claim_username: {
 				Args: { p_username: string };
 				Returns: { created_at: string; id: string; username: string };
 			};
+			close_chapter_vote: { Args: { p_chapter_id: string }; Returns: string };
 			close_round: { Args: { p_round_id: string }; Returns: string };
+			configure_round: {
+				Args: { p_constraint_key?: string | null; p_preset: string; p_round_id: string };
+				Returns: Database['public']['Tables']['rounds']['Row'];
+			};
 			create_story: {
 				Args: {
 					p_body: string;
@@ -247,8 +300,10 @@ export type Database = {
 			delete_card: { Args: { p_card_id: string }; Returns: boolean };
 			dev_add_test_candidate: { Args: { p_story_id: string }; Returns: string };
 			dev_advance_time: { Args: { p_story_id: string }; Returns: string };
+			dev_close_chapter_vote: { Args: { p_story_id: string }; Returns: string };
 			dev_close_round: { Args: { p_story_id: string }; Returns: string };
 			dev_reset_sample: { Args: never; Returns: undefined };
+			dev_set_chapter_size: { Args: { p_size: number; p_story_id: string }; Returns: number };
 			get_round_results: {
 				Args: { p_round_id: string };
 				Returns: {
@@ -263,6 +318,7 @@ export type Database = {
 					vote_count: number;
 				}[];
 			};
+			mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
 			my_candidate_ids: { Args: { p_round_id: string }; Returns: string[] };
 			pick_winner: { Args: { p_candidate_id: string; p_round_id: string }; Returns: undefined };
 			reading_gate: {
@@ -287,6 +343,7 @@ export type Database = {
 				Args: { p_body: string; p_process: Json; p_round_id: string };
 				Returns: string;
 			};
+			unread_notification_count: { Args: never; Returns: number };
 		};
 		Enums: { [_ in never]: never };
 		CompositeTypes: { [_ in never]: never };
