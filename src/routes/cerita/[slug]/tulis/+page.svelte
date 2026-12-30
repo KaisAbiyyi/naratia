@@ -3,7 +3,7 @@
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { Button, ParagraphEditor } from '#lib/components/index.ts';
+	import { Button, ParagraphEditor, ThreadClaimPicker } from '#lib/components/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -13,6 +13,13 @@
 	let body = $state(form?.body ?? '');
 	let valid = $state(false);
 	let sending = $state(false);
+	let textarea = $state<HTMLTextAreaElement | null>(null);
+
+	function getSelection() {
+		if (!textarea) return '';
+		const { selectionStart, selectionEnd } = textarea;
+		return selectionEnd > selectionStart ? textarea.value.slice(selectionStart, selectionEnd) : '';
+	}
 
 	const constraintWarning = $derived(
 		checkConstraintWarning(data.round?.constraintKey ?? null, body)
@@ -62,17 +69,24 @@
 		use:enhance={() => {
 			sending = true;
 			return async ({ update }) => {
-				await update();
+				await update({ reset: false });
 				sending = false;
 			};
 		}}
 	>
-		<ParagraphEditor label="Paragraf lanjutan" bind:value={body} bind:valid error={form?.error} />
+		<ParagraphEditor
+			label="Paragraf lanjutan"
+			bind:value={body}
+			bind:valid
+			bind:textarea
+			error={form?.error}
+		/>
 		<div aria-live="polite">
 			{#if constraintWarning}
 				<p class="constraint-warn">{constraintWarning}</p>
 			{/if}
 		</div>
+		<ThreadClaimPicker threads={data.threads} {body} mode={data.story.mode} {getSelection} />
 		<Button type="submit" variant="primary" block disabled={!valid || sending}>
 			{sending ? 'Menyimpan…' : data.round ? 'Kirim kandidat' : 'Tambahkan ke cerita'}
 		</Button>

@@ -49,6 +49,18 @@
 				<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
 				<p>{last.reason}</p>
 			</li>
+			{#each last.threadBonuses as b (b.id)}
+				<li>
+					<div class="bonus-row">
+						<b>{b.title}</b>
+						<span class="val">+{b.amount}</span>
+					</div>
+					<p>
+						Untuk {b.mine ? 'kamu' : b.recipient} ·
+						{b.status === 'paid' ? 'masuk ke riwayat tinta' : 'menunggu pembayaran'}
+					</p>
+				</li>
+			{/each}
 			<li>
 				<b>Tulisannya jadi ¶{last.paragraph}</b>
 				<p>{winner.mine ? 'Kamu' : winner.author} juga jadi pemegang estafet ronde berikutnya.</p>
@@ -108,6 +120,17 @@
 	li p {
 		font-size: 13px;
 		color: var(--muted);
+	}
+	.bonus-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 10px;
+	}
+	.val {
+		font-weight: 800;
+		color: var(--ok);
+		font-variant-numeric: tabular-nums;
 	}
 	.bar {
 		display: grid;

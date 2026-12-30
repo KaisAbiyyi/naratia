@@ -388,3 +388,169 @@ export const notifications = pgTable(
 		readableByOwner('notifications')
 	]
 ).enableRLS();
+
+// --- WP-07 · Threads ---------------------------------------------------------
+// Siklus hidup: proposed -> open -> closed (atau expired setelah 20 paragraf).
+// Author-marked thread langsung 'open' saat paragraf masuk narasi; reader proposal butuh 3 dukungan.
+
+export const threads = pgTable(
+	'threads',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		storyId: uuid('story_id')
+			.notNull()
+			.references(() => stories.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		kind: text('kind', { enum: ['normal', 'plot_hole'] })
+			.notNull()
+			.default('normal'),
+		status: text('status', { enum: ['proposed', 'open', 'closed', 'expired'] }).notNull(),
+		source: text('source', { enum: ['author', 'reader'] }).notNull(),
+		openedBy: uuid('opened_by')
+			.notNull()
+			.references(() => profiles.id),
+		/** Non-null untuk usulan pembaca; dipakai membayar bonus pengusul +10 saat pertama diambil orang lain. */
+		proposerId: uuid('proposer_id').references(() => profiles.id),
+		proposerRewardedAt: timestamp('proposer_rewarded_at', { withTimezone: true }),
+		openedParagraphId: uuid('opened_paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		openedParagraphIdx: integer('opened_paragraph_idx').notNull(),
+		openedChapterNumber: integer('opened_chapter_number').notNull(),
+		/** Offset UTF-16 [origin_start, origin_end) pada opened_paragraph_id. */
+		originStart: integer('origin_start').notNull(),
+		originEnd: integer('origin_end').notNull(),
+		originQuote: text('origin_quote').notNull(),
+		lastParagraphId: uuid('last_paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		lastParagraphIdx: integer('last_paragraph_idx').notNull(),
+		lastChapterNumber: integer('last_chapter_number').notNull(),
+		/** Jumlah paragraf cerita saat usulan dibuat, untuk kedaluwarsa setelah 20 paragraf. */
+		proposedAtParagraphCount: integer('proposed_at_paragraph_count').notNull().default(0),
+		supportCount: integer('support_count').notNull().default(0),
+		promotedAt: timestamp('promoted_at', { withTimezone: true }),
+		closedParagraphId: uuid('closed_paragraph_id').references(() => paragraphs.id, {
+			onDelete: 'set null'
+		}),
+		closedBy: uuid('closed_by').references(() => profiles.id),
+		closedAt: timestamp('closed_at', { withTimezone: true }),
+		createdAt: createdAt(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		// Papan thread: urut tingkat basi (last_paragraph_idx ASC), lalu dukungan DESC.
+		index('threads_story_board_idx').on(
+			t.storyId,
+			t.status,
+			t.lastParagraphIdx,
+			t.supportCount.desc(),
+			t.createdAt,
+			t.id
+		),
+		index('threads_opened_paragraph_idx').on(t.openedParagraphId, t.status),
+		index('threads_story_proposed_idx')
+			.on(t.storyId, t.proposedAtParagraphCount)
+			.where(sql`${t.status} = 'proposed'`),
+		check('threads_kind_check', sql`${t.kind} in ('normal', 'plot_hole')`),
+		check('threads_status_check', sql`${t.status} in ('proposed', 'open', 'closed', 'expired')`),
+		check('threads_source_check', sql`${t.source} in ('author', 'reader')`),
+		check('threads_name_length', sql`char_length(${t.name}) between 2 and 80`),
+		check(
+			'threads_origin_offsets',
+			sql`${t.originStart} >= 0 and ${t.originEnd} > ${t.originStart}`
+		),
+		check('threads_origin_quote_length', sql`char_length(${t.originQuote}) between 1 and 1000`),
+		check('threads_support_count_check', sql`${t.supportCount} >= 0`),
+		readableByAll('threads')
+	]
+).enableRLS();
+
+export const threadSupports = pgTable(
+	'thread_supports',
+	{
+		threadId: uuid('thread_id')
+			.notNull()
+			.references(() => threads.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		createdAt: createdAt()
+	},
+	(t) => [
+		primaryKey({ name: 'thread_supports_pkey', columns: [t.threadId, t.userId] }),
+		index('thread_supports_user_idx').on(t.userId, t.threadId),
+		readableByOwner('thread_supports')
+	]
+).enableRLS();
+
+export const threadMentions = pgTable(
+	'thread_mentions',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		threadId: uuid('thread_id')
+			.notNull()
+			.references(() => threads.id, { onDelete: 'cascade' }),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		startOffset: integer('start_offset').notNull(),
+		endOffset: integer('end_offset').notNull(),
+		action: text('action', { enum: ['open', 'touch', 'close'] }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('thread_mentions_thread_para_key').on(t.threadId, t.paragraphId),
+		index('thread_mentions_paragraph_idx').on(t.paragraphId, t.startOffset),
+		check(
+			'thread_mentions_offsets',
+			sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`
+		),
+		check('thread_mentions_action_check', sql`${t.action} in ('open', 'touch', 'close')`),
+		readableByAll('thread_mentions')
+	]
+).enableRLS();
+
+export const threadBonuses = pgTable(
+	'thread_bonuses',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		storyId: uuid('story_id')
+			.notNull()
+			.references(() => stories.id, { onDelete: 'cascade' }),
+		roundId: uuid('round_id')
+			.notNull()
+			.references(() => rounds.id, { onDelete: 'cascade' }),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		threadId: uuid('thread_id')
+			.notNull()
+			.references(() => threads.id, { onDelete: 'cascade' }),
+		recipientId: uuid('recipient_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		kind: text('kind', {
+			enum: ['touch_normal', 'touch_stale', 'touch_cross_chapter', 'close', 'proposer_reward']
+		}).notNull(),
+		amount: integer('amount').notNull(),
+		staleCount: integer('stale_count').notNull().default(0),
+		status: text('status', { enum: ['pending', 'paid'] })
+			.notNull()
+			.default('pending'),
+		paidAt: timestamp('paid_at', { withTimezone: true }),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('thread_bonuses_unique_key').on(t.roundId, t.threadId, t.recipientId, t.kind),
+		index('thread_bonuses_round_idx').on(t.roundId),
+		index('thread_bonuses_recipient_idx').on(t.recipientId, t.createdAt.desc()),
+		check(
+			'thread_bonuses_kind_check',
+			sql`${t.kind} in ('touch_normal', 'touch_stale', 'touch_cross_chapter', 'close', 'proposer_reward')`
+		),
+		check('thread_bonuses_amount_check', sql`${t.amount} > 0`),
+		check('thread_bonuses_status_check', sql`${t.status} in ('pending', 'paid')`),
+		readableByAll('thread_bonuses')
+	]
+).enableRLS();

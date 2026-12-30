@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Button, ParagraphEditor, TextField } from '#lib/components/index.ts';
+	import { Button, ParagraphEditor, TextField, ThreadClaimPicker } from '#lib/components/index.ts';
 	import { GENRES, TITLE_MAX, TITLE_MIN } from '#lib/game/genres.ts';
 	import type { PageProps } from './$types';
 
@@ -14,9 +14,16 @@
 	// svelte-ignore state_referenced_locally
 	let genre = $state(form?.genre ?? '');
 	// svelte-ignore state_referenced_locally
-	let mode = $state(form?.mode ?? 'solo');
+	let mode = $state<'solo' | 'collab'>(form?.mode === 'collab' ? 'collab' : 'solo');
 	let valid = $state(false);
 	let sending = $state(false);
+	let textarea = $state<HTMLTextAreaElement | null>(null);
+
+	function getSelection() {
+		if (!textarea) return '';
+		const { selectionStart, selectionEnd } = textarea;
+		return selectionEnd > selectionStart ? textarea.value.slice(selectionStart, selectionEnd) : '';
+	}
 
 	const titleOk = $derived(title.trim().length >= TITLE_MIN);
 </script>
@@ -84,7 +91,10 @@
 		placeholder="Mulai ceritanya di sini…"
 		bind:value={body}
 		bind:valid
+		bind:textarea
 	/>
+
+	<ThreadClaimPicker {body} {mode} name="thread_marks" {getSelection} />
 
 	{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 

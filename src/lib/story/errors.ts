@@ -40,7 +40,22 @@ const MESSAGES: Record<string, string> = {
 	already_voted_chapter: 'Kamu sudah memilih di voting akhir bab ini.',
 	invalid_chapter_size: 'Ukuran bab hanya bisa 5 atau 20.',
 	chapter_vote_not_found: 'Tidak ada voting akhir bab yang sedang berjalan di cerita ini.',
-	no_open_chapter: 'Tidak ada bab yang terbuka di cerita ini.'
+	no_open_chapter: 'Tidak ada bab yang terbuka di cerita ini.',
+	invalid_thread_claims: 'Klaim thread tidak valid. Muat ulang halaman lalu coba lagi.',
+	too_many_thread_claims:
+		'Maksimal 2 thread resmi yang bisa diambil atau ditutup dalam satu paragraf.',
+	duplicate_thread_claim: 'Thread yang sama tidak bisa diklaim dua kali dalam satu paragraf.',
+	thread_not_open: 'Thread ini sudah tidak terbuka.',
+	thread_card_required: 'Kamu harus punya kartu kutipan dari kutipan asal thread ini dulu.',
+	too_many_thread_marks: 'Maksimal 2 frasa thread baru dalam satu paragraf.',
+	invalid_thread_phrase: 'Frasa thread harus 2–80 karakter dan persis ada di dalam paragrafmu.',
+	invalid_thread_name: 'Nama thread harus 2–80 karakter.',
+	overlapping_thread_marks: 'Dua frasa thread baru tidak boleh saling bertumpuk.',
+	card_not_found: 'Kartu kutipan tidak ditemukan atau bukan milikmu.',
+	thread_not_found: 'Thread tidak ditemukan.',
+	thread_not_proposed: 'Thread ini sudah resmi atau tidak bisa didukung lagi.',
+	thread_expired: 'Usulan thread ini sudah kedaluwarsa.',
+	already_supported: 'Kamu sudah mendukung usulan thread ini.'
 };
 
 export function storyErrorMessage(dbMessage: string): string {

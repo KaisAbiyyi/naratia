@@ -25,6 +25,8 @@
 		placeholder?: string;
 		/** Pesan galat dari server. */
 		error?: string | null;
+		/** Referensi elemen textarea (dipakai pemilih frasa thread). */
+		textarea?: HTMLTextAreaElement | null;
 	}
 
 	let {
@@ -34,7 +36,8 @@
 		name = 'body',
 		processName = 'process',
 		placeholder = 'Lanjutkan ceritanya di sini…',
-		error = null
+		error = null,
+		textarea = $bindable<HTMLTextAreaElement | null>(null)
 	}: Props = $props();
 
 	const uid = $props.id();
@@ -68,6 +71,7 @@
 <div class="editor">
 	<label for="{uid}-input">{label}</label>
 	<textarea
+		bind:this={textarea}
 		id="{uid}-input"
 		{name}
 		{placeholder}

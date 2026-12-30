@@ -3,9 +3,20 @@ import { resolve } from '$app/paths';
 import { formText } from '#lib/auth/validate.ts';
 import { parseProcess } from '#lib/editor/paragraph.ts';
 import { storyErrorMessage } from '#lib/story/errors.ts';
+import type { Json } from '#lib/supabase/database.types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const LOGIN = `/masuk?next=${encodeURIComponent('/cerita/baru')}`;
+
+function parseMarks(raw: string): Json {
+	if (!raw) return [];
+	try {
+		const parsed = JSON.parse(raw) as unknown;
+		return Array.isArray(parsed) ? (parsed as Json) : [];
+	} catch {
+		return [];
+	}
+}
 
 export const load: PageServerLoad = ({ locals }) => {
 	if (!locals.viewer?.username) redirect(303, LOGIN);
@@ -30,7 +41,8 @@ export const actions: Actions = {
 			p_mode: values.mode,
 			p_body: values.body,
 			p_process: parseProcess(formText(form, 'process')) as never,
-			p_share_cc: values.shareCc
+			p_share_cc: values.shareCc,
+			p_thread_marks: parseMarks(formText(form, 'thread_marks'))
 		});
 		if (error) return fail(400, { ...values, error: storyErrorMessage(error.message) });
 

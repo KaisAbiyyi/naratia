@@ -5,18 +5,19 @@ import { MIN_PARAGRAPHS_FOR_CONSTRAINT } from '#lib/game/constraints.ts';
 import { firstUnread, loadGate } from '#lib/server/reading.ts';
 import { loadRoundTab } from '#lib/server/round.ts';
 import { canAppend, loadStory, openRound, votingChapter } from '#lib/server/story.ts';
+import { loadThreadsTab } from '#lib/server/threads.ts';
 import { storyErrorMessage } from '#lib/story/errors.ts';
 import { chapterParam, timeAgo } from '#lib/story/format.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 type Locals = App.Locals;
 
-/** Satu bab narasi (maksimal chapter_size paragraf), satu query. */
+/** Satu bab narasi (maksimal chapter_size paragraf), satu query (termasuk sorotan kartu & thread). */
 async function loadChapter(locals: Locals, storyId: string, chapter: number, now: Date) {
 	const { data, error: dbError } = await locals
 		.supabase!.from('chapters')
 		.select(
-			'paragraphs(id, idx, body, process_json, created_at, author_id, profiles!paragraphs_author_id_profiles_id_fk(username), reads(user_id), cards(id, start_offset, end_offset))'
+			'paragraphs(id, idx, body, process_json, created_at, author_id, profiles!paragraphs_author_id_profiles_id_fk(username), reads(user_id), cards(id, start_offset, end_offset), thread_mentions(start_offset, end_offset, threads!inner(status)))'
 		)
 		.eq('story_id', storyId)
 		.eq('number', chapter)
@@ -32,6 +33,9 @@ async function loadChapter(locals: Locals, storyId: string, chapter: number, now
 		// RLS: hanya baris milik pembaca sendiri yang ikut.
 		read: p.reads.length > 0,
 		cards: p.cards.map((c) => ({ id: c.id, start: c.start_offset, end: c.end_offset })),
+		threads: (p.thread_mentions ?? [])
+			.filter((m) => m.threads?.status === 'open' || m.threads?.status === 'closed')
+			.map((m) => ({ start: m.start_offset, end: m.end_offset })),
 		createdAt: p.created_at,
 		ago: timeAgo(p.created_at, now),
 		process: processLabel(p.process_json)
@@ -43,8 +47,9 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 	depends('naratia:baca');
 	const story = await loadStory(locals.supabase, params.slug);
 	const collab = story.mode === 'collab';
-	const tab: 'narasi' | 'ronde' =
-		collab && url.searchParams.get('tab') === 'ronde' ? 'ronde' : 'narasi';
+	const rawTab = url.searchParams.get('tab');
+	const tab: 'narasi' | 'threads' | 'ronde' =
+		rawTab === 'threads' ? 'threads' : collab && rawTab === 'ronde' ? 'ronde' : 'narasi';
 	const latestChapter = story.chapters[0] ?? null;
 	const latest = latestChapter?.number ?? 1;
 	const chapter = chapterParam(url.searchParams.get('bab'), latest);
@@ -63,8 +68,9 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 		activeRound.candidate_count === 0
 	);
 
-	const [paragraphs, round, gate, ownParagraphs] = await Promise.all([
+	const [paragraphs, threads, round, gate, ownParagraphs, openThreadsCount] = await Promise.all([
 		tab === 'narasi' ? loadChapter(locals, story.id, chapter, now) : [],
+		tab === 'threads' ? loadThreadsTab(locals.supabase!, story, locals.viewer?.id) : null,
 		tab === 'ronde' ? loadRoundTab(locals.supabase!, story, locals.viewer?.id, now) : null,
 		reader ? loadGate(locals.supabase!, story.id) : null,
 		// Cek syarat >= 3 paragraf pada index paragraphs_story_author_idx, maks 3 baris (O(1)).
@@ -75,7 +81,12 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 					.eq('story_id', story.id)
 					.eq('author_id', locals.viewer!.id)
 					.limit(MIN_PARAGRAPHS_FOR_CONSTRAINT)
-			: null
+			: null,
+		locals
+			.supabase!.from('threads')
+			.select('id', { count: 'exact', head: true })
+			.eq('story_id', story.id)
+			.eq('status', 'open')
 	]);
 	// Tautan ke paragraf pertama yang belum terbaca, hanya kalau tidak ada di layar ini.
 	const elsewhere = Boolean(gate?.remaining) && paragraphs.every((p) => p.read);
@@ -85,12 +96,13 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 			slug: story.slug,
 			title: story.title,
 			genre: story.genre,
-			mode: story.mode,
+			mode: story.mode as 'solo' | 'collab',
 			status: story.status,
 			license: story.license,
 			paragraphCount: story.paragraph_count
 		},
 		tab,
+		openThreadCount: openThreadsCount.count ?? 0,
 		roundNumber: activeRound?.number ?? null,
 		votingChapterNumber: voting?.number ?? null,
 		endedSummary:
@@ -114,6 +126,7 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 		latest,
 		canAppend: canAppend(story, locals.viewer?.id),
 		paragraphs,
+		threads,
 		round,
 		gate: gate && {
 			...gate,
@@ -187,5 +200,45 @@ export const actions: Actions = {
 		});
 		if (dbError) return fail(400, { error: storyErrorMessage(dbError.message) });
 		return { done: true };
+	},
+	usul_thread: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { threadError: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const card = formText(form, 'kartu');
+		const name = formText(form, 'nama');
+		if (!UUID.test(card)) {
+			return fail(400, { threadError: storyErrorMessage('card_not_found') });
+		}
+		const { data, error: dbError } = await locals.supabase.rpc('propose_thread', {
+			p_card_id: card,
+			p_name: name
+		});
+		if (dbError) return fail(400, { threadError: storyErrorMessage(dbError.message) });
+		const row = data?.[0];
+		return {
+			threadProposed: true,
+			merged: Boolean(row?.merged),
+			promoted: row?.status === 'open'
+		};
+	},
+	dukung_thread: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { threadError: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const thread = formText(form, 'thread');
+		if (!UUID.test(thread)) {
+			return fail(400, { threadError: storyErrorMessage('thread_not_found') });
+		}
+		const { data, error: dbError } = await locals.supabase.rpc('support_thread', {
+			p_thread_id: thread
+		});
+		if (dbError) return fail(400, { threadError: storyErrorMessage(dbError.message) });
+		return {
+			threadSupported: true,
+			promoted: data?.[0]?.status === 'open'
+		};
 	}
 };

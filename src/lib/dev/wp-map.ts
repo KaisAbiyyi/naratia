@@ -134,7 +134,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-05',
 		title: 'Pemegang estafet, bab & cerita tidur',
 		milestone: 'M1',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Menangkan ronde dengan akun uji lalu buka halaman ceritanya. Banner pemegang estafet muncul di bawah tab dan membuka sheet pengaturan durasi & constraint.',
