@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ECONOMY, roundWinPayout } from '#lib/game/economy.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import type { RoundTab } from '#lib/server/round.ts';
 	import Button from './Button.svelte';
@@ -15,6 +16,8 @@
 
 	let open = $state(false);
 	const winner = $derived(last.rows.find((r) => r.winner));
+	const cleanLosers = $derived(last.rows.filter((r) => !r.winner && r.ink > 0));
+	const winPay = $derived(roundWinPayout(last.preset));
 	const most = $derived(Math.max(1, ...last.rows.map((r) => r.votes)));
 </script>
 
@@ -46,9 +49,43 @@
 		</li>
 		{#if winner}
 			<li>
-				<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
-				<p>{last.reason}</p>
+				<div class="bonus-row">
+					<b>{winner.mine ? 'Kamu' : winner.author} menang ronde {last.number}</b>
+					{#if winner.ink > 0}<span class="val">+{winner.ink}</span>{/if}
+				</div>
+				<p>
+					{last.reason}
+					{#if winner.ink > 0 && winner.votes > 0}
+						Hadiah pemenang {ECONOMY.roundWinBase} × {winPay.label}.
+					{:else if winner.ink > 0}
+						Belum ada yang memberi suara, jadi hanya sebagian biaya kirim yang kembali.
+					{/if}
+				</p>
 			</li>
+			{#each last.threadBonuses as b (b.id)}
+				<li>
+					<div class="bonus-row">
+						<b>{b.title}</b>
+						<span class="val">+{b.amount}</span>
+					</div>
+					<p>
+						Untuk {b.mine ? 'kamu' : b.recipient} ·
+						{b.status === 'paid' ? 'masuk ke riwayat tinta' : 'menunggu pembayaran'}
+					</p>
+				</li>
+			{/each}
+			{#if cleanLosers.length > 0}
+				<li>
+					<div class="bonus-row">
+						<b>Pengembalian kalah bersih</b>
+						<span class="val">+{ECONOMY.candidateCleanLossRefund}</span>
+					</div>
+					<p>
+						{cleanLosers.map((r) => (r.mine ? 'Kamu' : r.author)).join(', ')} mendapat +{ECONOMY.candidateCleanLossRefund}
+						tinta kembali karena kalah tanpa keberatan sah.
+					</p>
+				</li>
+			{/if}
 			<li>
 				<b>Tulisannya jadi ¶{last.paragraph}</b>
 				<p>{winner.mine ? 'Kamu' : winner.author} juga jadi pemegang estafet ronde berikutnya.</p>
@@ -108,6 +145,17 @@
 	li p {
 		font-size: 13px;
 		color: var(--muted);
+	}
+	.bonus-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 10px;
+	}
+	.val {
+		font-weight: 800;
+		color: var(--ok);
+		font-variant-numeric: tabular-nums;
 	}
 	.bar {
 		display: grid;

@@ -7,7 +7,8 @@
 		Narrative,
 		Pill,
 		RoundPanel,
-		Tabs
+		Tabs,
+		ThreadsPanel
 	} from '#lib/components/index.ts';
 	import { modeLabel } from '#lib/story/format.ts';
 	import type { PageProps } from './$types';
@@ -29,14 +30,16 @@
 	);
 	const tabs = $derived([
 		{ value: 'narasi' as const, label: 'Narasi' },
+		{ value: 'threads' as const, label: 'Threads', count: data.openThreadCount },
 		...(data.story.mode === 'collab' ? [{ value: 'ronde' as const, label: secondTabLabel }] : [])
 	]);
 	const base = $derived(resolve('/cerita/[slug]', { slug: data.story.slug }));
 
 	function onchange(value: Tab) {
+		const query = value === 'narasi' ? '' : `?tab=${value}`;
 		// Path sudah lewat resolve(); aturan lint tidak mengenali template string.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(value === 'ronde' ? `${base}?tab=ronde` : base, {
+		void goto(`${base}${query}`, {
 			reset: false,
 			replace: true
 		});
@@ -86,6 +89,15 @@
 
 			{#if value !== data.tab}
 				<p class="empty" role="status">Memuat…</p>
+			{:else if data.threads}
+				<ThreadsPanel
+					slug={data.story.slug}
+					mode={data.story.mode}
+					status={data.story.status}
+					signedIn={Boolean(data.viewer)}
+					threads={data.threads}
+					error={form && 'threadError' in form ? form.threadError : null}
+				/>
 			{:else if data.round}
 				<RoundPanel
 					slug={data.story.slug}

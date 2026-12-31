@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hasLogin, loginAs } from './masuk';
+import { hasLogin, loginAs, resetSample } from './masuk';
 
 const paragraph = (mark: string) =>
 	`${mark}: ${'Lampu di ujung dermaga padam, lalu menyala lagi dua kali. '.repeat(6)}`.trim();
@@ -20,6 +20,8 @@ test.describe('WP-05: Estafet, constraint & notifikasi', () => {
 		test.setTimeout(120_000);
 		const title = `Uji Estafet ${testInfo.project.name} ${Date.now()}`;
 		await loginAs(page, 'kamu_uji');
+		// Cerita kolaborasi berbiaya 40 tinta: mulai dari saldo awal, juga saat diulang.
+		await resetSample(page);
 
 		await page.goto('/cerita/baru');
 		await page.getByLabel('Judul').fill(title);
@@ -81,6 +83,7 @@ test.describe('WP-05: Estafet, constraint & notifikasi', () => {
 		const title = `Uji Constraint ${testInfo.project.name} ${Date.now()}`;
 		const user = testInfo.project.name === 'hp' ? 'lentera' : 'ombak';
 		await loginAs(page, user);
+		await resetSample(page);
 
 		// Buat cerita kolaborasi (¶1) lalu menangkan 2 ronde tunggal -> 3 paragraf diterima.
 		await page.goto('/cerita/baru');

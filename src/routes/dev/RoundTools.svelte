@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/index.ts';
+	import { formatDelta } from '#lib/game/economy.ts';
 
 	interface SampleChapter {
 		storyId: string;
@@ -15,12 +17,18 @@
 		votingClosesIn: string | null;
 	}
 
+	interface ScenarioResult {
+		storySlug: string;
+		balance: number;
+		entries: { id: number; delta: number; balanceAfter: number; reason: string; label: string }[];
+	}
+
 	interface Props {
 		rounds: { storyId: string; slug: string; title: string; summary: string }[];
 		sampleChapters: SampleChapter[];
 		/** Alat hanya jalan saat masuk sebagai akun uji. */
 		ready: boolean;
-		form: { error?: string; message?: string } | null | undefined;
+		form: { error?: string; message?: string; scenario?: ScenarioResult } | null | undefined;
 	}
 
 	let { rounds, sampleChapters, ready, form }: Props = $props();
@@ -42,6 +50,69 @@
 {:else if form?.message}
 	<p class="banner ok" role="status">{form.message}</p>
 {/if}
+
+<h2 class="sec">Skenario prototipe</h2>
+<section aria-label="Skenario prototipe">
+	<h3>Jalankan alur Mercusuar Pulau Garam (WP-07 + WP-08)</h3>
+	<p class="muted">
+		Mereset data contoh lalu menjalankan langkah <code>kamu_uji</code>: baca 6 paragraf (+12),
+		simpan kartu ¶1, beri suara (+3), kirim kandidat sprint (−10 +5) dengan klaim thread basi Kunci
+		kuningan, lalu menang ronde 7 (+30 +15) hingga saldo akhir <b>105</b>. Hasil 120 di prototipe
+		memakai keberatan (−10 +25) yang dikerjakan di WP-09.
+	</p>
+	<form
+		method="POST"
+		action="?/skenario&tab=ronde"
+		use:enhance={() => {
+			busy = true;
+			return async ({ update }) => {
+				await update();
+				await Promise.all([
+					invalidate('naratia:tinta'),
+					invalidate('naratia:kartu'),
+					invalidate('naratia:notif')
+				]);
+				busy = false;
+			};
+		}}
+	>
+		<Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>
+			{busy ? 'Menjalankan…' : 'Jalankan skenario prototipe'}
+		</Button>
+	</form>
+
+	{#if form?.scenario}
+		<div class="scenario-out" aria-label="Riwayat tinta skenario prototipe">
+			<p class="scenario-sum">
+				Saldo akhir <code>kamu_uji</code>: <b>{form.scenario.balance}</b>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a href="{resolve('/cerita/[slug]', { slug: form.scenario.storySlug })}?tab=ronde">
+					Lihat hasil ronde &amp; narasi →
+				</a>
+			</p>
+			<table class="ledger">
+				<thead>
+					<tr>
+						<th>Keterangan</th>
+						<th>Tinta</th>
+						<th>Saldo</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each form.scenario.entries as entry (entry.id)}
+						<tr>
+							<td>{entry.label}</td>
+							<td class:pos={entry.delta > 0} class:neg={entry.delta < 0}>
+								{formatDelta(entry.delta)}
+							</td>
+							<td class="bal">{entry.balanceAfter}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</section>
 
 <h2 class="sec">Ronde terbuka</h2>
 {#each rounds as round (round.storyId)}
@@ -181,5 +252,69 @@
 	}
 	.bad {
 		background: var(--benang-soft);
+	}
+	.scenario-out {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-top: 8px;
+		padding-top: 10px;
+		border-top: 1.5px solid var(--line);
+	}
+	.scenario-sum {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 6px 12px;
+		font-size: 13.5px;
+		font-weight: 700;
+	}
+	.scenario-sum a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-weight: 800;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.ledger {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.ledger th {
+		text-align: left;
+		font-size: 11px;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: var(--muted);
+		padding: 0 0 6px;
+		border-bottom: var(--b-thin);
+	}
+	.ledger th:nth-child(2),
+	.ledger th:nth-child(3),
+	.ledger td:nth-child(2),
+	.ledger td:nth-child(3) {
+		text-align: right;
+		padding-left: 10px;
+		white-space: nowrap;
+	}
+	.ledger td {
+		padding: 6px 0;
+		border-bottom: 1.5px solid var(--line);
+	}
+	.pos {
+		color: var(--ok);
+		font-weight: 800;
+	}
+	.neg {
+		color: var(--benang);
+		font-weight: 800;
+	}
+	.bal {
+		color: var(--muted);
+		font-weight: 700;
 	}
 </style>

@@ -6,8 +6,20 @@ import { constraintLabel } from '#lib/game/constraints.ts';
 import { timeLeft } from '#lib/round/round.ts';
 import { loadGate } from '#lib/server/reading.ts';
 import { canAppend, loadStory, openRound, type StoryData } from '#lib/server/story.ts';
+import { loadWritableThreads } from '#lib/server/threads.ts';
 import { storyErrorMessage } from '#lib/story/errors.ts';
+import type { Json } from '#lib/supabase/database.types.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+function parseThreadClaims(raw: string): Json {
+	if (!raw) return [];
+	try {
+		const parsed = JSON.parse(raw) as unknown;
+		return Array.isArray(parsed) ? (parsed as Json) : [];
+	} catch {
+		return [];
+	}
+}
 
 /** Ronde yang masih menerima kandidat, atau `null` untuk cerita solo dan ronde yang sudah lewat. */
 function writableRound(story: StoryData) {
@@ -32,15 +44,25 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		if (mine?.length || gate?.remaining) redirect(303, `${back}?tab=ronde`);
 	}
 
-	const { data: last } = await locals
-		.supabase!.from('paragraphs')
-		.select('body')
-		.eq('story_id', story.id)
-		.eq('idx', story.paragraph_count)
-		.maybeSingle();
+	const currentChapter = story.chapters[0]?.number ?? 1;
+	const [{ data: last }, writableThreads] = await Promise.all([
+		locals
+			.supabase!.from('paragraphs')
+			.select('body')
+			.eq('story_id', story.id)
+			.eq('idx', story.paragraph_count)
+			.maybeSingle(),
+		loadWritableThreads(
+			locals.supabase!,
+			story.id,
+			story.paragraph_count,
+			currentChapter,
+			locals.viewer.id
+		)
+	]);
 
 	return {
-		story: { slug: story.slug, title: story.title },
+		story: { slug: story.slug, title: story.title, mode: story.mode as 'solo' | 'collab' },
 		round: round && {
 			number: round.number,
 			timeLeft: timeLeft(round.closes_at, new Date()),
@@ -48,6 +70,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			constraint: constraintLabel(round.constraint_key),
 			holder: round.holder?.username ?? null
 		},
+		threads: writableThreads,
 		next: story.paragraph_count + 1,
 		// Ujung paragraf sebelumnya sebagai pengingat.
 		previous: last ? [...last.body].slice(-240).join('') : null
@@ -62,6 +85,7 @@ export const actions: Actions = {
 		const story = await loadStory(locals.supabase, params.slug);
 
 		const process = parseProcess(formText(form, 'process')) as never;
+		const threadClaims = parseThreadClaims(formText(form, 'thread_claims'));
 		const back = resolve('/cerita/[slug]', { slug: params.slug });
 
 		if (story.mode === 'collab') {
@@ -70,7 +94,8 @@ export const actions: Actions = {
 			const { error } = await locals.supabase.rpc('submit_candidate', {
 				p_round_id: round.id,
 				p_body: body,
-				p_process: process
+				p_process: process,
+				p_thread_claims: threadClaims
 			});
 			if (error) return fail(400, { body, error: storyErrorMessage(error.message) });
 			redirect(303, `${back}?tab=ronde`);
@@ -80,7 +105,8 @@ export const actions: Actions = {
 		const { data, error } = await locals.supabase.rpc('append_solo_paragraph', {
 			p_story_id: story.id,
 			p_body: body,
-			p_process: process
+			p_process: process,
+			p_thread_claims: threadClaims
 		});
 		if (error) return fail(400, { body, error: storyErrorMessage(error.message) });
 

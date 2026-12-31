@@ -15,7 +15,7 @@
 		requiredParagraphs: number;
 		error?: string | null;
 		/** Tab yang sedang dibuka, supaya kirim form tidak memindahkan pembaca. */
-		tab?: 'narasi' | 'ronde';
+		tab?: 'narasi' | 'threads' | 'ronde';
 	}
 
 	let {
@@ -54,7 +54,7 @@
 
 	<form
 		method="POST"
-		action="?/atur_ronde{tab === 'ronde' ? '&tab=ronde' : ''}"
+		action="?/atur_ronde{tab === 'ronde' ? '&tab=ronde' : tab === 'threads' ? '&tab=threads' : ''}"
 		use:enhance={() => {
 			busy = true;
 			return async ({ result, update }) => {

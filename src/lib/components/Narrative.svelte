@@ -20,6 +20,7 @@
 		mine: boolean;
 		read: boolean;
 		cards: (Range & { id: string })[];
+		threads?: Range[];
 		createdAt: string;
 		ago: string;
 		process: string | null;
@@ -37,6 +38,8 @@
 	let { paragraphs, gate, base, reader }: Props = $props();
 
 	const recorder = new ReadRecorder(() => {
+		// Perbarui chip tinta di header saat paragraf baru selesai dibaca.
+		void invalidate('naratia:tinta');
 		// Bab ini selesai tapi masih ada sisa: minta server menunjukkan paragraf berikutnya.
 		if (paragraphs.every((p) => !isUnread(p)) && read < total) void invalidate('naratia:baca');
 	});
@@ -57,13 +60,19 @@
 		void paragraphs;
 		return {};
 	});
-	let saving = false;
+	/** Kutipan yang sedang dikirim. Per kutipan, supaya kartu lain tetap bisa disimpan sambil menunggu. */
+	let saving: string[] = [];
 
 	const rendered = $derived(
 		paragraphs.map((p) => {
 			const sentences = splitSentences(p.body);
 			const cards = [...p.cards, ...(added[p.id] ?? [])];
-			return { ...p, sentences, cards, segments: segmentsOf(p.body, sentences, cards) };
+			return {
+				...p,
+				sentences,
+				cards,
+				segments: segmentsOf(p.body, sentences, cards, p.threads ?? [])
+			};
 		})
 	);
 	type Rendered = (typeof rendered)[number];
@@ -74,8 +83,9 @@
 	async function save(p: Rendered, range: Range) {
 		if (!reader) return toast.show('Masuk dulu untuk menyimpan kartu kutipan.');
 		if (hasCard(p, range)) return toast.show('Bagian ini sudah ada di kartumu.');
-		if (saving) return;
-		saving = true;
+		const key = `${p.id}:${range.start}:${range.end}`;
+		if (saving.includes(key)) return;
+		saving = [...saving, key];
 		try {
 			const card = await saveCard(p.id, range);
 			added = { ...added, [p.id]: [...(added[p.id] ?? []), card] };
@@ -84,7 +94,7 @@
 		} catch (e) {
 			toast.show((e as Error).message);
 		} finally {
-			saving = false;
+			saving = saving.filter((k) => k !== key);
 		}
 	}
 
@@ -167,7 +177,7 @@
 		</p>
 		<!-- Ketukan hanya jalan pintas; keyboard dan pembaca layar memakai tombol "Kutip kalimat". -->
 		<!-- prettier-ignore -->
-		<p class="text" data-quote={p.id} {@attach noCopy}>{#each p.segments as s, i (i)}{#if s.sentence === null}<span class:carded={s.carded}>{s.text}</span>{:else}<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions --><span class="sn" class:carded={s.carded} onclick={() => onSentenceClick(p, s.sentence!)}>{s.text}</span>{/if}{/each}</p>
+		<p class="text" data-quote={p.id} {@attach noCopy}>{#each p.segments as s, i (i)}{#if s.sentence === null}<span class:carded={s.carded} class:threaded={s.threaded}>{s.text}</span>{:else}<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions --><span class="sn" class:carded={s.carded} class:threaded={s.threaded} onclick={() => onSentenceClick(p, s.sentence!)}>{s.text}</span>{/if}{/each}</p>
 		{#if p.process}<p class="proc">{p.process}</p>{/if}
 	</article>
 {:else}
@@ -332,8 +342,18 @@
 		box-decoration-break: clone;
 		-webkit-box-decoration-break: clone;
 	}
+	.threaded {
+		background: var(--pink-mark);
+		border-radius: 3px;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+	}
+	.carded.threaded {
+		background: linear-gradient(180deg, var(--hi-mark) 0 54%, var(--pink-mark) 54% 100%);
+		box-shadow: inset 0 -2px 0 var(--benang);
+	}
 	@media (hover: hover) {
-		.sn:not(.carded):hover {
+		.sn:not(.carded):not(.threaded):hover {
 			background: var(--sunk);
 		}
 	}

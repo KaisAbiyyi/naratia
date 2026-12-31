@@ -160,7 +160,7 @@ Tinta tidak pernah bisa membeli suara, posisi di ranking, atau jalan pintas mele
 | Task harian | +10 |
 | Kirim kandidat | −10 |
 | Kandidat kalah tanpa keberatan sah | +5 kembali |
-| Kandidat menang | +30 × pengali durasi (Kilat 1,5 · Normal 1 · Panjang 0,8) |
+| Kandidat menang | +30 × pengali durasi (Kilat 1,5 · Normal 1 · Panjang 0,8). Kalau pemenang tidak dapat satu suara pun: hanya +5 kembali, tanpa bonus thread |
 | Bonus sprint (selesai < 10 menit) | +5 |
 | Ajukan keberatan | −10 (taruhan) |
 | Keberatan sah | +25 (taruhan kembali + 15) |

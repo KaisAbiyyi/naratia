@@ -189,5 +189,28 @@ export const actions: Actions = {
 			return fail(400, { error: DEV_ERROR[rpcError.message] ?? 'Belum bisa menutup voting bab.' });
 		}
 		return { message: OUTCOME[data] ?? 'Voting bab ditutup.' };
+	},
+
+	skenario: async ({ locals }) => {
+		assertDevPanel();
+		if (!locals.supabase) return fail(503, { error: 'Server belum terhubung ke database.' });
+		if (!locals.viewer?.isTestAccount) {
+			return fail(403, { error: 'Masuk dulu sebagai akun uji untuk menjalankan skenario.' });
+		}
+		const { data, error: rpcError } = await locals.supabase.rpc('dev_run_prototype_scenario');
+		if (rpcError) {
+			return fail(400, {
+				error: DEV_ERROR[rpcError.message] ?? 'Skenario prototipe belum bisa dijalankan.'
+			});
+		}
+		const scenario = data as {
+			storySlug: string;
+			balance: number;
+			entries: { id: number; delta: number; balanceAfter: number; reason: string; label: string }[];
+		};
+		return {
+			message: `Skenario prototipe selesai. Saldo akhir kamu_uji: ${scenario.balance} tinta.`,
+			scenario
+		};
 	}
 };

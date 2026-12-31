@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hasLogin, loginAs } from './masuk';
+import { hasLogin, loginAs, resetSample } from './masuk';
 
 const paragraph = (mark: string) =>
 	`${mark}: ${'Lampu di ujung dermaga padam, lalu menyala lagi dua kali. '.repeat(6)}`.trim();
@@ -27,6 +27,8 @@ test.describe('Ronde', () => {
 			tool(page, title, 'Tambah kandidat dari akun uji', /Kandidat uji ditambahkan/);
 
 		await loginAs(page, 'kamu_uji');
+		// Cerita kolaborasi berbiaya 40 tinta: mulai dari saldo awal, juga saat diulang.
+		await resetSample(page);
 		await page.goto('/cerita/baru');
 		await page.getByLabel('Judul').fill(title);
 		await page.getByLabel('Genre').selectOption('Misteri');

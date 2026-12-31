@@ -1,5 +1,6 @@
 import { processLabel } from '#lib/editor/paragraph.ts';
 import { constraintLabel } from '#lib/game/constraints.ts';
+import { threadBonusTitle } from '#lib/game/threads.ts';
 import {
 	candidateName,
 	extensionNote,
@@ -25,7 +26,7 @@ export async function loadRoundTab(
 	const voting = votingChapter(story);
 	const last = story.rounds.find((r) => r.status === 'closed') ?? null;
 
-	const [candidates, mine, vote, results, chapterVote] = await Promise.all([
+	const [candidates, mine, vote, results, chapterVote, bonuses] = await Promise.all([
 		round
 			? supabase
 					.from('candidates')
@@ -52,10 +53,24 @@ export async function loadRoundTab(
 					.eq('chapter_id', voting.id)
 					.eq('voter_id', viewerId)
 					.maybeSingle()
+			: null,
+		last
+			? supabase
+					.from('thread_bonuses')
+					.select(
+						'id, kind, amount, stale_count, status, recipient_id, threads(name), recipient:profiles!thread_bonuses_recipient_id_profiles_id_fk(username)'
+					)
+					.eq('round_id', last.id)
+					.order('created_at', { ascending: true })
 			: null
 	]);
 	const failed = Boolean(
-		candidates?.error || mine?.error || vote?.error || results?.error || chapterVote?.error
+		candidates?.error ||
+		mine?.error ||
+		vote?.error ||
+		results?.error ||
+		chapterVote?.error ||
+		bonuses?.error
 	);
 
 	const mineIds = new Set(mine?.data ?? []);
@@ -68,6 +83,8 @@ export async function loadRoundTab(
 		body: r.body,
 		process: processLabel(r.process_json),
 		votes: r.vote_count,
+		/** Tinta yang benar-benar dibayar untuk hasil ronde ini, dari ledger. */
+		ink: r.ink_paid,
 		winner: r.is_winner,
 		disqualified: r.status === 'disqualified'
 	}));
@@ -106,10 +123,22 @@ export async function loadRoundTab(
 		},
 		last: last && {
 			number: last.number,
+			preset: last.preset,
 			/** Paragraf cerita kolaborasi hanya bertambah lewat ronde, jadi pemenang terakhir = ¶ terakhir. */
 			paragraph: last.winner_candidate_id ? story.paragraph_count : null,
 			reason: winReason(rows, last.vote_extended),
-			rows
+			rows,
+			threadBonuses: (bonuses?.data ?? []).map((b) => ({
+				id: b.id,
+				kind: b.kind,
+				title: threadBonusTitle(b.kind, b.threads?.name ?? 'Thread'),
+				threadName: b.threads?.name ?? 'Thread',
+				amount: b.amount,
+				staleCount: b.stale_count,
+				status: b.status === 'paid' ? ('paid' as const) : ('pending' as const),
+				recipient: b.recipient?.username ?? 'penulis',
+				mine: b.recipient_id === viewerId
+			}))
 		}
 	};
 }

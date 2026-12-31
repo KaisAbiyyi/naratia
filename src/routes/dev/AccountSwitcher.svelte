@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidate } from '$app/navigation';
 	import { Button } from '#lib/components/index.ts';
 	import { TEST_ACCOUNTS } from '#lib/dev/accounts.ts';
 
@@ -67,6 +68,11 @@
 			busy = 'reset';
 			return async ({ update }) => {
 				await update({ reset: false });
+				await Promise.all([
+					invalidate('naratia:tinta'),
+					invalidate('naratia:kartu'),
+					invalidate('naratia:notif')
+				]);
 				busy = null;
 			};
 		}}

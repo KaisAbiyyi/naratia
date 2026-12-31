@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Button, ParagraphEditor, TextField } from '#lib/components/index.ts';
+	import { Button, ParagraphEditor, TextField, ThreadClaimPicker } from '#lib/components/index.ts';
+	import { ECONOMY } from '#lib/game/economy.ts';
 	import { GENRES, TITLE_MAX, TITLE_MIN } from '#lib/game/genres.ts';
 	import type { PageProps } from './$types';
 
@@ -14,9 +15,16 @@
 	// svelte-ignore state_referenced_locally
 	let genre = $state(form?.genre ?? '');
 	// svelte-ignore state_referenced_locally
-	let mode = $state(form?.mode ?? 'solo');
+	let mode = $state<'solo' | 'collab'>(form?.mode === 'collab' ? 'collab' : 'solo');
 	let valid = $state(false);
 	let sending = $state(false);
+	let textarea = $state<HTMLTextAreaElement | null>(null);
+
+	function getSelection() {
+		if (!textarea) return '';
+		const { selectionStart, selectionEnd } = textarea;
+		return selectionEnd > selectionStart ? textarea.value.slice(selectionStart, selectionEnd) : '';
+	}
 
 	const titleOk = $derived(title.trim().length >= TITLE_MIN);
 </script>
@@ -59,11 +67,17 @@
 		<legend>Cara menulis</legend>
 		<label class="choice">
 			<input type="radio" name="mode" value="solo" bind:group={mode} />
-			<span><b>Solo</b><small>Kamu menulis sendiri, paragraf demi paragraf.</small></span>
+			<span>
+				<b>Solo</b><small>Kamu menulis sendiri, paragraf demi paragraf. Gratis, tanpa tinta.</small>
+			</span>
 		</label>
 		<label class="choice">
 			<input type="radio" name="mode" value="collab" bind:group={mode} />
-			<span><b>Kolaborasi</b><small>Lanjutannya dipilih lewat ronde.</small></span>
+			<span>
+				<b>Kolaborasi</b><small>
+					Lanjutannya dipilih lewat ronde. Biaya buat: −{ECONOMY.storyCreateCollabCost} tinta.
+				</small>
+			</span>
 		</label>
 	</fieldset>
 
@@ -84,12 +98,19 @@
 		placeholder="Mulai ceritanya di sini…"
 		bind:value={body}
 		bind:valid
+		bind:textarea
 	/>
+
+	<ThreadClaimPicker {body} {mode} name="thread_marks" {getSelection} />
 
 	{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 
 	<Button type="submit" variant="primary" block disabled={!valid || !titleOk || !genre || sending}>
-		{sending ? 'Menyimpan…' : 'Terbitkan cerita'}
+		{sending
+			? 'Menyimpan…'
+			: mode === 'collab'
+				? `Terbitkan cerita · −${ECONOMY.storyCreateCollabCost} tinta`
+				: 'Terbitkan cerita'}
 	</Button>
 </form>
 
