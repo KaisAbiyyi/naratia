@@ -54,7 +54,11 @@
 			return;
 		}
 		if (claimCount >= THREAD_MAX_CLAIMS) return;
-		selectedClaims = { ...selectedClaims, [id]: 'touch' };
+		const target = threads.find((t) => t.id === id);
+		selectedClaims = {
+			...selectedClaims,
+			[id]: target?.kind === 'plot_hole' ? 'close' : 'touch'
+		};
 	}
 
 	function setClaimAction(id: string, action: 'touch' | 'close') {
@@ -159,7 +163,10 @@
 							onchange={() => toggleClaim(t.id)}
 						/>
 						<span class="take-title">
-							<b>{t.name}</b>
+							<b>
+								{#if t.kind === 'plot_hole'}[Plot hole]
+								{/if}{t.name}
+							</b>
 							<small class:ok={t.hasOriginCard}>
 								{#if t.hasOriginCard}
 									<Icon name="check" size={13} /> Punya kartu ¶{t.openedParagraphIdx} · terakhir ¶{t.lastParagraphIdx}
@@ -170,7 +177,11 @@
 						</span>
 						{#if mode === 'collab'}
 							<span class="bonus">
-								+{action === 'close' ? t.bonus + THREAD_BONUS.close : t.bonus}
+								+{t.kind === 'plot_hole' && action !== 'touch'
+									? THREAD_BONUS.closePlotHole
+									: action === 'close'
+										? t.bonus + THREAD_BONUS.close
+										: t.bonus}
 							</span>
 						{/if}
 					</label>
@@ -196,7 +207,10 @@
 									onchange={() => setClaimAction(t.id, 'close')}
 								/>
 								<span>
-									Tutup thread{mode === 'collab' ? ` (+${THREAD_BONUS.close})` : ''}
+									{t.kind === 'plot_hole' ? 'Tambal luka kontinuitas' : 'Tutup thread'}{mode ===
+									'collab'
+										? ` (+${t.kind === 'plot_hole' ? THREAD_BONUS.closePlotHole : THREAD_BONUS.close})`
+										: ''}
 								</span>
 							</label>
 						</div>

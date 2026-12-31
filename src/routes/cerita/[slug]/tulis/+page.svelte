@@ -9,9 +9,9 @@
 
 	let { data, form }: PageProps = $props();
 
-	// Nilai awal hanya untuk kiriman tanpa JavaScript yang gagal.
+	// Nilai awal: kiriman gagal tanpa JS, atau draf kandidat lama saat merevisi setelah gugur.
 	// svelte-ignore state_referenced_locally
-	let body = $state(form?.body ?? '');
+	let body = $state(form?.body ?? data.revising?.previousBody ?? '');
 	let valid = $state(false);
 	let sending = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
@@ -49,6 +49,15 @@
 
 	{#if data.round}
 		<p class="context">Ronde {data.round.number} · ditutup {data.round.timeLeft}</p>
+		{#if data.revising}
+			<div class="revise-box" role="status">
+				<b>Merevisi kandidat yang gugur ({data.revising.reasonLabel})</b>
+				<span>Alasan keberatan: {data.revising.reasonText}</span>
+				<span>
+					Perbaiki drafmu di bawah ini lalu kirim ulang (−{ECONOMY.candidateSubmitCost} tinta).
+				</span>
+			</div>
+		{/if}
 		{#if data.round.constraint}
 			<div class="constraint">
 				<b>Constraint ronde ini: {data.round.constraint}</b>
@@ -91,9 +100,11 @@
 		<Button type="submit" variant="primary" block disabled={!valid || sending}>
 			{sending
 				? 'Menyimpan…'
-				: data.round
-					? `Kirim kandidat · −${ECONOMY.candidateSubmitCost} tinta`
-					: 'Tambahkan ke cerita'}
+				: data.revising
+					? `Kirim ulang kandidat · −${ECONOMY.candidateSubmitCost} tinta`
+					: data.round
+						? `Kirim kandidat · −${ECONOMY.candidateSubmitCost} tinta`
+						: 'Tambahkan ke cerita'}
 		</Button>
 		{#if data.round}
 			<p class="context">
@@ -139,6 +150,18 @@
 		background: var(--warn-soft);
 		color: var(--warn);
 		font-size: 13px;
+	}
+	.revise-box {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		padding: 10px 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+		background: var(--benang-soft);
+		color: var(--benang);
+		font-size: 13px;
+		font-weight: 600;
 	}
 	.constraint-warn {
 		padding: 10px 12px;

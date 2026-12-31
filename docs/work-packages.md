@@ -13,9 +13,9 @@
 | 04 | Ronde, suara & penutupan ronde | M1 | Orkestrasi | Cloud | 03 | Selesai |
 | 05 | Pemegang estafet, bab & cerita tidur | M1 | Single | Cloud | 04 | Selesai |
 | 06 | Gerbang membaca & kartu kutipan | M2 | Single | Cloud | 04 | Selesai |
-| 07 | Threads | M2 | Orkestrasi | Cloud | 06 | Review |
-| 08 | Tinta & ledger | M3 | Single kuat | Cloud | 07 | Review |
-| 09 | Continuity Cop | M3 | Orkestrasi | Cloud | 08 | Backlog |
+| 07 | Threads | M2 | Orkestrasi | Cloud | 06 | Selesai |
+| 08 | Tinta & ledger | M3 | Single kuat | Cloud | 07 | Selesai |
+| 09 | Continuity Cop | M3 | Orkestrasi | Cloud | 08 | Review |
 | 10 | Penanya, Jejak, tugas & streak | M3 | Orkestrasi | Cloud | 08 | Backlog |
 | 11 | Bounty, cabang & bangunkan cerita | M3 | Single | Cloud | 09 | Backlog |
 | 12 | Integritas tulisan & PWA dasar | M4 | Single | Cloud | 08 | Backlog |

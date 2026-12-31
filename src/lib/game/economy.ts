@@ -26,6 +26,10 @@ export const ECONOMY = {
 	threadTouchStale: 15,
 	threadTouchCrossChapter: 30,
 	threadCloseBonus: 10,
+	plotHoleCloseBonus: 40,
+	objectionStake: 10,
+	objectionValidReward: 15,
+	objectionValidPayout: 25,
 	storyCreateCollabCost: 40,
 	soloCost: 0,
 	soloReward: 0
@@ -36,6 +40,7 @@ export const THREAD_BONUS = {
 	touchStale: ECONOMY.threadTouchStale,
 	touchCrossChapter: ECONOMY.threadTouchCrossChapter,
 	close: ECONOMY.threadCloseBonus,
+	closePlotHole: ECONOMY.plotHoleCloseBonus,
 	proposer: ECONOMY.threadProposerReward
 } as const;
 

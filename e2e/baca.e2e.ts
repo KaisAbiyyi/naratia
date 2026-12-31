@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hasLogin, loginAs } from './masuk';
+import { hasLogin, loginAs, resetSample } from './masuk';
 
 const STORY = '/cerita/mercusuar-pulau-garam';
 
@@ -14,6 +14,8 @@ test.describe('Membaca dan kartu kutipan', () => {
 		const phone = testInfo.project.name === 'hp';
 		const start = phone ? 0 : 3;
 		await loginAs(page, phone ? 'kamu_uji' : 'lentera');
+		// Jika percobaan pertama gagal setelah membaca/menyimpan kartu, reset dulu agar retry bersih.
+		if (testInfo.retry > 0) await resetSample(page);
 
 		await page.goto(`${STORY}?tab=ronde`);
 		const vote = page.getByRole('button', { name: 'Pilih Kandidat B' });

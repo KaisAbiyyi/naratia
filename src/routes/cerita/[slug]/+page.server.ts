@@ -2,40 +2,51 @@ import { error, fail } from '@sveltejs/kit';
 import { formText } from '#lib/auth/validate.ts';
 import { processLabel } from '#lib/editor/paragraph.ts';
 import { MIN_PARAGRAPHS_FOR_CONSTRAINT } from '#lib/game/constraints.ts';
+import { isObjectionReasonKey } from '#lib/game/continuity.ts';
+import { mapObjectionRow } from '#lib/server/continuity.ts';
 import { firstUnread, loadGate } from '#lib/server/reading.ts';
 import { loadRoundTab } from '#lib/server/round.ts';
 import { canAppend, loadStory, openRound, votingChapter } from '#lib/server/story.ts';
 import { loadThreadsTab } from '#lib/server/threads.ts';
 import { storyErrorMessage } from '#lib/story/errors.ts';
 import { chapterParam, timeAgo } from '#lib/story/format.ts';
+import type { Json } from '#lib/supabase/database.types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 type Locals = App.Locals;
 
-/** Satu bab narasi (maksimal chapter_size paragraf), satu query (termasuk sorotan kartu & thread). */
+/** Satu bab narasi (maksimal chapter_size paragraf), satu query (termasuk sorotan kartu, thread & sengketa). */
 async function loadChapter(locals: Locals, storyId: string, chapter: number, now: Date) {
 	const { data, error: dbError } = await locals
 		.supabase!.from('chapters')
 		.select(
-			'paragraphs(id, idx, body, process_json, created_at, author_id, profiles!paragraphs_author_id_profiles_id_fk(username), reads(user_id), cards(id, start_offset, end_offset), thread_mentions(start_offset, end_offset, threads!inner(status)))'
+			'paragraphs(id, idx, body, process_json, wound, created_at, author_id, profiles!paragraphs_author_id_profiles_id_fk(username), reads(user_id), cards(id, start_offset, end_offset), thread_mentions(start_offset, end_offset, threads!inner(status)), objections!objections_paragraph_id_paragraphs_id_fk(id, candidate_id, paragraph_id, reporter_id, reason_key, reason_text, stake, status, valid_count, invalid_count, defense_note, defended_at, resolved_phase, wound_thread_id, reporter:profiles!objections_reporter_id_profiles_id_fk(username), objection_evidences(id, side, paragraph_idx, snapshot), objection_rulings(verdict)))'
 		)
 		.eq('story_id', storyId)
 		.eq('number', chapter)
 		.order('idx', { referencedTable: 'paragraphs' })
 		.maybeSingle();
 	if (dbError) error(503, 'Narasi belum bisa dimuat.');
+	const viewerId = locals.viewer?.id;
 	return (data?.paragraphs ?? []).map((p) => ({
 		id: p.id,
 		idx: p.idx,
 		body: p.body,
 		author: p.profiles?.username ?? 'anonim',
-		mine: p.author_id === locals.viewer?.id,
+		mine: p.author_id === viewerId,
+		wound: p.wound,
 		// RLS: hanya baris milik pembaca sendiri yang ikut.
 		read: p.reads.length > 0,
 		cards: p.cards.map((c) => ({ id: c.id, start: c.start_offset, end: c.end_offset })),
 		threads: (p.thread_mentions ?? [])
 			.filter((m) => m.threads?.status === 'open' || m.threads?.status === 'closed')
 			.map((m) => ({ start: m.start_offset, end: m.end_offset })),
+		objections: (p.objections ?? []).map((o) =>
+			mapObjectionRow(o, {
+				viewerId,
+				isCandidateAuthor: p.author_id === viewerId
+			})
+		),
 		createdAt: p.created_at,
 		ago: timeAgo(p.created_at, now),
 		process: processLabel(p.process_json)
@@ -239,6 +250,94 @@ export const actions: Actions = {
 		return {
 			threadSupported: true,
 			promoted: data?.[0]?.status === 'open'
+		};
+	},
+	ajukan_keberatan: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { objectionError: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const candidate = formText(form, 'kandidat');
+		const reasonKey = formText(form, 'jenis');
+		const reasonText = formText(form, 'alasan');
+		const rawEvidences = formText(form, 'bukti');
+		if (!UUID.test(candidate)) {
+			return fail(400, { objectionError: storyErrorMessage('invalid_candidate') });
+		}
+		if (!isObjectionReasonKey(reasonKey)) {
+			return fail(400, { objectionError: storyErrorMessage('invalid_objection_reason') });
+		}
+		let evidences: Json;
+		try {
+			const parsed = JSON.parse(rawEvidences) as unknown;
+			if (!Array.isArray(parsed) || parsed.length === 0) {
+				return fail(400, { objectionError: storyErrorMessage('invalid_evidence') });
+			}
+			evidences = parsed as Json;
+		} catch {
+			return fail(400, { objectionError: storyErrorMessage('invalid_evidence') });
+		}
+		const { error: dbError } = await locals.supabase.rpc('file_objection', {
+			p_candidate_id: candidate,
+			p_reason_key: reasonKey,
+			p_reason_text: reasonText,
+			p_evidences: evidences
+		});
+		if (dbError) return fail(400, { objectionError: storyErrorMessage(dbError.message) });
+		return { objectionFiled: true };
+	},
+	bela_keberatan: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { objectionError: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const objection = formText(form, 'keberatan');
+		const note = formText(form, 'catatan') || null;
+		const rawEvidences = formText(form, 'bukti');
+		if (!UUID.test(objection)) {
+			return fail(400, { objectionError: storyErrorMessage('objection_not_found') });
+		}
+		let evidences: Json;
+		try {
+			const parsed = JSON.parse(rawEvidences) as unknown;
+			if (!Array.isArray(parsed) || parsed.length === 0) {
+				return fail(400, { objectionError: storyErrorMessage('invalid_evidence') });
+			}
+			evidences = parsed as Json;
+		} catch {
+			return fail(400, { objectionError: storyErrorMessage('invalid_evidence') });
+		}
+		const { error: dbError } = await locals.supabase.rpc('defend_objection', {
+			p_objection_id: objection,
+			p_evidences: evidences,
+			p_note: note
+		});
+		if (dbError) return fail(400, { objectionError: storyErrorMessage(dbError.message) });
+		return { defenseSubmitted: true };
+	},
+	putus_keberatan: async ({ request, locals }) => {
+		if (!locals.viewer || !locals.supabase) {
+			return fail(401, { error: storyErrorMessage('not_authenticated') });
+		}
+		const form = await request.formData();
+		const objection = formText(form, 'keberatan');
+		const verdict = formText(form, 'putusan');
+		if (!UUID.test(objection)) {
+			return fail(400, { error: storyErrorMessage('objection_not_found') });
+		}
+		if (verdict !== 'valid' && verdict !== 'invalid') {
+			return fail(400, { error: storyErrorMessage('invalid_verdict') });
+		}
+		const { data, error: dbError } = await locals.supabase.rpc('rule_objection', {
+			p_objection_id: objection,
+			p_verdict: verdict
+		});
+		if (dbError) return fail(400, { error: storyErrorMessage(dbError.message) });
+		const row = data?.[0];
+		return {
+			rulingSaved: true,
+			status: row?.status ?? null,
+			woundCreated: Boolean(row?.wound_thread_id)
 		};
 	}
 };

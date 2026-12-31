@@ -33,7 +33,18 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.integration.spec.{js,ts}']
+				}
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'integration',
+					environment: 'node',
+					include: ['src/**/*.integration.spec.{js,ts}'],
+					// Tes integrasi memanggil Supabase dev di Singapura; runner CI butuh lebih dari 5 detik.
+					testTimeout: 20_000,
+					hookTimeout: 20_000
 				}
 			}
 		]

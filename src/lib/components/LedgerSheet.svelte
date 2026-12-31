@@ -147,9 +147,9 @@
 	{/if}
 
 	<p class="note">
-		Tinta dipakai untuk mengirim kandidat ({ECONOMY.candidateSubmitCost}), mengusulkan thread ({ECONOMY.threadProposeCost}),
-		dan membuat cerita kolaborasi ({ECONOMY.storyCreateCollabCost}). Menulis di cerita solo gratis
-		dan tidak menghasilkan tinta.
+		Tinta dipakai untuk mengirim kandidat ({ECONOMY.candidateSubmitCost}), bertaruh di keberatan ({ECONOMY.objectionStake}),
+		mengusulkan thread ({ECONOMY.threadProposeCost}), dan membuat cerita kolaborasi ({ECONOMY.storyCreateCollabCost}).
+		Menulis di cerita solo gratis dan tidak menghasilkan tinta.
 	</p>
 </Sheet>
 

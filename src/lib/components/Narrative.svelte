@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
+	import { ECONOMY } from '#lib/game/economy.ts';
 	import { saveCard } from '#lib/reading/cards.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import { ReadRecorder } from '#lib/reading/recorder.svelte.ts';
 	import { segmentsOf, type Range } from '#lib/reading/segments.ts';
 	import { selectionToQuote } from '#lib/reading/selection.ts';
 	import { splitSentences } from '#lib/reading/sentences.ts';
+	import type { ObjectionView } from '#lib/server/continuity.ts';
 	import type { Gate } from '#lib/server/reading.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import Button from './Button.svelte';
+	import ObjectionBox from './ObjectionBox.svelte';
+	import ObjectionSheet from './ObjectionSheet.svelte';
 	import Pill from './Pill.svelte';
 	import Sheet from './Sheet.svelte';
 
@@ -18,24 +22,46 @@
 		body: string;
 		author: string;
 		mine: boolean;
+		wound?: boolean;
 		read: boolean;
 		cards: (Range & { id: string })[];
 		threads?: Range[];
+		objections?: ObjectionView[];
 		createdAt: string;
 		ago: string;
 		process: string | null;
 	}
 
 	interface Props {
+		slug: string;
 		paragraphs: Paragraph[];
 		gate: (Gate & { next: { idx: number; chapter: number } | null }) | null;
 		/** Path halaman cerita. */
 		base: string;
 		/** Sudah masuk: bacaan dicatat dan kartu bisa disimpan. */
 		reader: boolean;
+		error?: string | null;
+		objectionError?: string | null;
 	}
 
-	let { paragraphs, gate, base, reader }: Props = $props();
+	let {
+		slug,
+		paragraphs,
+		gate,
+		base,
+		reader,
+		error = null,
+		objectionError = null
+	}: Props = $props();
+
+	let defendOpen = $state(false);
+	let defendTarget = $state<ObjectionView | null>(null);
+	const threadsHref = $derived(`${base}?tab=threads`);
+
+	function openDefend(ob: ObjectionView) {
+		defendTarget = ob;
+		defendOpen = true;
+	}
 
 	const recorder = new ReadRecorder(() => {
 		// Perbarui chip tinta di header saat paragraf baru selesai dibaca.
@@ -154,11 +180,16 @@
 	</div>
 {/if}
 
+{#if error}<p class="nar-err" role="alert">{error}</p>{/if}
+{#if objectionError && !defendOpen}<p class="nar-err" role="alert">{objectionError}</p>{/if}
+
 {#each rendered as p (p.id)}
 	{@const unread = isUnread(p)}
+	{@const hasDispute = (p.objections ?? []).some((o) => o.status === 'dispute')}
 	<article
 		class="para"
 		class:unread
+		class:wounded={Boolean(p.wound)}
 		id="p-{p.idx}"
 		aria-label="Paragraf {p.idx}"
 		{@attach unread && recorder.watch(p.id, p.body)}
@@ -169,6 +200,8 @@
 			<time datetime={p.createdAt}>{p.ago}</time>
 			{#if unread}<span class="new">baru</span>{/if}
 			{#if p.mine}<Pill tone="ok">tulisanmu</Pill>{/if}
+			{#if p.wound}<span class="wound-tag">Luka kontinuitas</span>{/if}
+			{#if hasDispute}<Pill tone="warn">Sengketa</Pill>{/if}
 			{#if reader}
 				<button type="button" class="quote" onclick={() => (sheetFor = p.id)}>
 					Kutip kalimat dari ¶{p.idx}
@@ -179,6 +212,27 @@
 		<!-- prettier-ignore -->
 		<p class="text" data-quote={p.id} {@attach noCopy}>{#each p.segments as s, i (i)}{#if s.sentence === null}<span class:carded={s.carded} class:threaded={s.threaded}>{s.text}</span>{:else}<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions --><span class="sn" class:carded={s.carded} class:threaded={s.threaded} onclick={() => onSentenceClick(p, s.sentence!)}>{s.text}</span>{/if}{/each}</p>
 		{#if p.process}<p class="proc">{p.process}</p>{/if}
+		{#if p.wound}
+			<p class="wound-banner">
+				Paragraf ini punya luka kontinuitas.
+				<!-- threadsHref sudah lewat resolve(). -->
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a href={threadsHref}>
+					Tambal lewat thread plot hole (+{ECONOMY.plotHoleCloseBonus} tinta) →
+				</a>
+			</p>
+		{/if}
+		{#if p.objections && p.objections.length > 0}
+			{#each p.objections as ob (ob.id)}
+				<ObjectionBox
+					objection={ob}
+					context="narrative"
+					signedIn={reader}
+					{threadsHref}
+					ondefend={openDefend}
+				/>
+			{/each}
+		{/if}
 	</article>
 {:else}
 	<p class="empty">Bab ini belum punya paragraf.</p>
@@ -226,6 +280,17 @@
 		{/each}
 	{/if}
 </Sheet>
+
+{#if reader}
+	<ObjectionSheet
+		bind:open={defendOpen}
+		{slug}
+		context="narrative"
+		mode="defend"
+		objection={defendTarget}
+		error={objectionError}
+	/>
+{/if}
 
 <style>
 	.readbar {
@@ -406,5 +471,43 @@
 	.done {
 		background: var(--hi-mark);
 		cursor: default;
+	}
+	.nar-err {
+		padding: 10px 12px;
+		border-radius: var(--r);
+		border: var(--b-thin);
+		background: var(--benang-soft);
+		color: var(--benang);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.para.wounded {
+		border-left: 5px solid var(--benang);
+		padding-left: 12px;
+	}
+	.wound-tag {
+		padding: 1px 8px;
+		border-radius: 999px;
+		border: var(--b-thin);
+		background: var(--benang-soft);
+		color: var(--benang);
+		font-size: 11.5px;
+		font-weight: 800;
+	}
+	.wound-banner {
+		margin: 0;
+		padding: 8px 11px;
+		border-radius: var(--r-s);
+		border: var(--b-thin);
+		background: var(--benang-soft);
+		color: var(--benang);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.wound-banner a {
+		color: var(--ink);
+		font-weight: 800;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 </style>

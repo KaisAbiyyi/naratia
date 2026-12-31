@@ -107,6 +107,7 @@
 					round={data.round}
 					gate={data.gate}
 					error={form && 'error' in form ? form.error : null}
+					objectionError={form && 'objectionError' in form ? form.objectionError : null}
 				/>
 			{:else}
 				{#if data.chapter > 1}
@@ -116,10 +117,13 @@
 				<h2 class="divider">Bab {data.chapter}</h2>
 
 				<Narrative
+					slug={data.story.slug}
 					paragraphs={data.paragraphs}
 					gate={data.gate}
 					{base}
 					reader={Boolean(data.viewer)}
+					error={form && 'error' in form ? form.error : null}
+					objectionError={form && 'objectionError' in form ? form.objectionError : null}
 				/>
 
 				{#if data.story.status === 'ended' && data.chapter === data.latest}

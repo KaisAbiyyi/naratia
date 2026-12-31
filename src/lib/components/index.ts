@@ -21,3 +21,5 @@ export { default as NotificationMenu } from './NotificationMenu.svelte';
 export { default as ThreadsPanel } from './ThreadsPanel.svelte';
 export { default as ThreadClaimPicker } from './ThreadClaimPicker.svelte';
 export { default as LedgerSheet } from './LedgerSheet.svelte';
+export { default as ObjectionBox } from './ObjectionBox.svelte';
+export { default as ObjectionSheet } from './ObjectionSheet.svelte';
