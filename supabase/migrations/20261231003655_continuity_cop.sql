@@ -797,8 +797,10 @@ $$;
 --   - Tanpa putusan (0 vs 0) atau seri (mis. 1 vs 1) -> tetap 'open'. Ronde bisa diperpanjang,
 --     dan selama itu keberatan masih bisa dibela dan diputus. Baru jadi sengketa di finish_round.
 -- ---------------------------------------------------------------------------
--- Kunci saldo semua pelapor & penulis ronde ini sekaligus, urut user_id: satu penutupan ronde
--- menyelesaikan beberapa keberatan, jadi kunci per keberatan bisa saling menunggu (deadlock).
+-- Kunci saldo semua calon penerima ronde ini sekaligus, urut user_id: penulis kandidat,
+-- pelapor keberatan, pengusul thread yang diklaim kandidat dan belum dibayar, serta penerima
+-- thread_bonuses pending. Dengan begitu settle_objection dan hook_pay_ink tidak pernah meminta
+-- kunci baru di luar himpunan ini (mencegah deadlock AB-BA).
 create or replace function private.lock_round_ink_users(p_round_id uuid)
 returns void
 language plpgsql
@@ -806,9 +808,37 @@ set search_path = ''
 as $$
 begin
 	perform private.lock_ink_users(array(
-		select c.author_id from public.candidates c where c.round_id = p_round_id
+		select c.author_id
+		from public.candidates c
+		where c.round_id = p_round_id
 		union
-		select o.reporter_id from public.objections o where o.round_id = p_round_id
+		select o.reporter_id
+		from public.objections o
+		where o.round_id = p_round_id
+		union
+		select t.proposer_id
+		from public.candidates c
+		cross join lateral jsonb_array_elements(
+			case
+				when jsonb_typeof(c.thread_claims) = 'array' then c.thread_claims
+				else '[]'::jsonb
+			end
+		) as cl (item)
+		join public.threads t
+			on t.id = case
+				when cl.item ->> 'kind' = 'claim'
+					and cl.item ->> 'thread_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+				then (cl.item ->> 'thread_id')::uuid
+			end
+		where c.round_id = p_round_id
+			and t.status = 'open'
+			and t.proposer_id is not null
+			and t.proposer_id <> c.author_id
+			and t.proposer_rewarded_at is null
+		union
+		select b.recipient_id
+		from public.thread_bonuses b
+		where b.round_id = p_round_id and b.status = 'pending'
 	));
 end;
 $$;
@@ -821,6 +851,17 @@ as $$
 declare
 	v_obj public.objections;
 begin
+	-- Hanya ambil kunci saldo kalau memang ada keberatan 'open' bermayoritas yang akan diputus.
+	if not exists (
+		select 1
+		from public.objections o
+		where o.round_id = p_round_id
+			and o.status = 'open'
+			and o.valid_count <> o.invalid_count
+	) then
+		return;
+	end if;
+
 	perform private.lock_round_ink_users(p_round_id);
 	for v_obj in
 		select *

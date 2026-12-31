@@ -169,6 +169,7 @@
 					context="round"
 					{signedIn}
 					{threadsHref}
+					waitingPick={current.waitingPick}
 					ondefend={openDefendSheet}
 				/>
 			{/each}

@@ -21,24 +21,40 @@
 		signedIn: boolean;
 		/** Path tab Threads untuk menautkan thread plot hole (+40). */
 		threadsHref: string;
+		/** Ronde sedang menunggu pilihan pemegang estafet: putusan & pembelaan ditutup sementara. */
+		waitingPick?: boolean;
 		/** Dipanggil saat penulis kandidat mengetuk "Bela dengan kartu tandingan". */
 		ondefend?: (objection: ObjectionView) => void;
 	}
 
-	let { objection, context, signedIn, threadsHref, ondefend }: Props = $props();
+	let {
+		objection,
+		context,
+		signedIn,
+		threadsHref,
+		waitingPick = false,
+		ondefend
+	}: Props = $props();
 
 	let busy = $state<'valid' | 'invalid' | null>(null);
 
 	const active = $derived(objection.status === 'open' || objection.status === 'dispute');
+	const pausedForPick = $derived(context === 'round' && waitingPick && objection.status === 'open');
 	const canRule = $derived(
 		signedIn &&
 			active &&
+			!pausedForPick &&
 			!objection.isReporter &&
 			!objection.isCandidateAuthor &&
 			objection.myVerdict === null
 	);
 	const canDefend = $derived(
-		signedIn && active && objection.isCandidateAuthor && !objection.defended && Boolean(ondefend)
+		signedIn &&
+			active &&
+			!pausedForPick &&
+			objection.isCandidateAuthor &&
+			!objection.defended &&
+			Boolean(ondefend)
 	);
 	const actionQuery = $derived(
 		context === 'round' ? '?/putus_keberatan&tab=ronde' : '?/putus_keberatan'
@@ -55,6 +71,9 @@
 	);
 
 	const statusHint = $derived.by(() => {
+		if (pausedForPick) {
+			return 'Menunggu pilihan pemegang estafet. Putusan dan pembelaan ditutup sementara; jika kandidat ini dipilih, keberatan berlanjut sebagai sengketa di narasi.';
+		}
 		if (objection.status === 'open') {
 			return `Putus saat ronde ditutup, atau otomatis setelah ≥${OBJECTION_MIN_RULINGS} putusan mayoritas.`;
 		}
@@ -173,9 +192,9 @@
 				</form>
 			{/if}
 		</div>
-	{:else if active && objection.isReporter}
+	{:else if active && !pausedForPick && objection.isReporter}
 		<p class="onote">Pelapor tidak ikut memutus keberatannya sendiri.</p>
-	{:else if active && objection.isCandidateAuthor}
+	{:else if active && !pausedForPick && objection.isCandidateAuthor}
 		<p class="onote">
 			Penulis kandidat tidak ikut memutus.{objection.defended ? ' Pembelaanmu sudah tampil.' : ''}
 		</p>

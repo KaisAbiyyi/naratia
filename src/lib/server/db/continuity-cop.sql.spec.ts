@@ -60,7 +60,11 @@ const users = {
 	r1: randomUUID(),
 	r2: randomUUID(),
 	r3: randomUUID(),
-	broke: randomUUID()
+	broke: randomUUID(),
+	author2: randomUUID(),
+	reporter2: randomUUID(),
+	proposer: randomUUID(),
+	outsider: randomUUID()
 };
 const stories: string[] = [];
 
@@ -68,7 +72,7 @@ async function balanceOf(uid: string): Promise<number> {
 	return Number(await run(uid, 'select public.my_ink_balance()'));
 }
 
-async function makeCollabStory(bodies: string[]) {
+async function makeCollabStory(bodies: string[], holderId: string = users.author) {
 	const id = randomUUID();
 	const chapter = randomUUID();
 	const round = randomUUID();
@@ -87,7 +91,7 @@ async function makeCollabStory(bodies: string[]) {
 			)
 			.join(',')};
 		insert into public.rounds (id, story_id, number, holder_id, preset, closes_at)
-		values ('${round}', '${id}', ${bodies.length + 1}, '${users.author}', 'normal', now() + interval '24 hours');
+		values ('${round}', '${id}', ${bodies.length + 1}, '${holderId}', 'normal', now() + interval '24 hours');
 	`);
 	return { id, chapter, round, paragraphs };
 }
@@ -506,6 +510,268 @@ describe.skipIf(!available())(
 			expect(await psql(`select status from public.candidates where id = '${cand}'`)).toBe(
 				'disqualified'
 			);
+		});
+
+		it('ronde diperpanjang tanpa putusan lalu tutup kedua: pemenang jadi dispute ber-paragraph_id, lainnya dismissed (+10 sekali)', async () => {
+			const p1Body = bodyWith('ExtDisp', 'Lampu menara menyala setiap Kamis malam.');
+			const s = await makeCollabStory([p1Body], users.author2);
+			const ev = lit(JSON.stringify([{ paragraph_id: s.paragraphs[0], start: 0, end: 20 }]));
+			for (const uid of [users.author2, users.r3, users.reporter2, users.r1]) {
+				await markAllRead(uid, s.id);
+			}
+
+			// Pemegang estafet (author2) ikut menulis & tanpa suara -> penutupan pertama memperpanjang ronde.
+			const candA = await run(
+				users.author2,
+				`select public.submit_candidate('${s.round}', ${lit(bodyWith('ExtA'))}, ${procSlow})`
+			);
+			const candB = await run(
+				users.r3,
+				`select public.submit_candidate('${s.round}', ${lit(bodyWith('ExtB'))}, ${procSlow})`
+			);
+			const objA = await run(
+				users.reporter2,
+				`select public.file_objection('${candA}', 'nama_tokoh', 'Keberatan tanpa putusan pada kandidat A.', ${ev}::jsonb)`
+			);
+			const objB = await run(
+				users.r1,
+				`select public.file_objection('${candB}', 'waktu_tidak_cocok', 'Keberatan tanpa putusan pada kandidat B.', ${ev}::jsonb)`
+			);
+
+			expect(await expireAndCloseRound(s.round)).toBe('extended');
+			expect(
+				await psql(
+					`select status || '|' || (paragraph_id is null) from public.objections where id = '${objA}'`
+				)
+			).toBe('open|true');
+			expect(
+				await psql(
+					`select status || '|' || (paragraph_id is null) from public.objections where id = '${objB}'`
+				)
+			).toBe('open|true');
+
+			const balRepA = await balanceOf(users.reporter2);
+			const balRepB = await balanceOf(users.r1);
+
+			// Penutupan kedua (masih tanpa suara -> diundi): pemenang jadi 'dispute' + paragraph_id terisi,
+			// kandidat kalah 'dismissed' + taruhan 10 kembali tepat sekali.
+			expect(await expireAndCloseRound(s.round)).toBe('won');
+			const [winnerId, paraId] = (
+				await psql(`
+					select r.winner_candidate_id || '|' || p.id
+					from public.rounds r
+					join public.paragraphs p on p.story_id = r.story_id and p.idx = 2
+					where r.id = '${s.round}'
+				`)
+			).split('|');
+
+			const winObj = winnerId === candA ? objA : objB;
+			const loseObj = winnerId === candA ? objB : objA;
+			const winRep = winnerId === candA ? users.reporter2 : users.r1;
+			const loseRep = winnerId === candA ? users.r1 : users.reporter2;
+			const winRepBefore = winnerId === candA ? balRepA : balRepB;
+			const loseRepBefore = winnerId === candA ? balRepB : balRepA;
+
+			expect(
+				await psql(
+					`select status || '|' || coalesce(paragraph_id::text, '') from public.objections where id = '${winObj}'`
+				)
+			).toBe(`dispute|${paraId}`);
+			expect(
+				await psql(
+					`select status || '|' || (paragraph_id is null) from public.objections where id = '${loseObj}'`
+				)
+			).toBe('dismissed|true');
+
+			expect(await balanceOf(winRep)).toBe(winRepBefore);
+			expect(await balanceOf(loseRep)).toBe(loseRepBefore + 10);
+
+			// Idempoten: tutup ulang & settle_objection ulang tidak mengembalikan taruhan dua kali.
+			expect(await expireAndCloseRound(s.round)).toBe('already_closed');
+			await psql(`select private.settle_objection('${loseObj}', 'dismissed', 'close_round')`);
+			expect(await balanceOf(loseRep)).toBe(loseRepBefore + 10);
+			expect(
+				await psql(
+					`select count(*) from public.ledger where user_id = '${loseRep}' and reason = 'objection_refund' and ref_id = '${loseObj}'`
+				)
+			).toBe('1');
+		});
+
+		it('jalur pick_winner: keberatan pada pemenang jadi dispute ber-paragraph_id, lainnya dismissed (+10 sekali)', async () => {
+			const p1Body = bodyWith('PickDisp', 'Syal merah berinisial S tersangkut di semak.');
+			// Pemegang estafet (r2) bukan kandidat -> tanpa suara masuk awaiting_pick.
+			const s = await makeCollabStory([p1Body], users.r2);
+			const ev = lit(JSON.stringify([{ paragraph_id: s.paragraphs[0], start: 0, end: 20 }]));
+			for (const uid of [users.author2, users.r3, users.reporter2, users.r1]) {
+				await markAllRead(uid, s.id);
+			}
+
+			const candA = await run(
+				users.author2,
+				`select public.submit_candidate('${s.round}', ${lit(bodyWith('PickA'))}, ${procSlow})`
+			);
+			const candB = await run(
+				users.r3,
+				`select public.submit_candidate('${s.round}', ${lit(bodyWith('PickB'))}, ${procSlow})`
+			);
+			const objA = await run(
+				users.reporter2,
+				`select public.file_objection('${candA}', 'nama_tokoh', 'Keberatan menunggu pilihan pada kandidat A.', ${ev}::jsonb)`
+			);
+			const objB = await run(
+				users.r1,
+				`select public.file_objection('${candB}', 'waktu_tidak_cocok', 'Keberatan menunggu pilihan pada kandidat B.', ${ev}::jsonb)`
+			);
+
+			expect(await expireAndCloseRound(s.round)).toBe('awaiting_pick');
+			// Selama awaiting_pick, keberatan tetap 'open' tapi putusan & pembelaan ditolak.
+			expect(await run(null, `select status from public.objections where id = '${objA}'`)).toBe(
+				'open'
+			);
+			await expect(
+				run(users.outsider, `select * from public.rule_objection('${objA}', 'valid')`)
+			).rejects.toThrow(/round_closed/);
+			await expect(
+				run(users.author2, `select public.defend_objection('${objA}', ${ev}::jsonb, null)`)
+			).rejects.toThrow(/round_closed/);
+
+			const balRepA = await balanceOf(users.reporter2);
+			const balRepB = await balanceOf(users.r1);
+
+			// Pemegang estafet memilih candA -> objA menjadi 'dispute' di ¶2, objB 'dismissed' (+10 ke r1).
+			await run(users.r2, `select public.pick_winner('${s.round}', '${candA}')`);
+			const p2Id = await psql(
+				`select id from public.paragraphs where story_id = '${s.id}' and idx = 2`
+			);
+
+			expect(
+				await psql(
+					`select status || '|' || coalesce(paragraph_id::text, '') from public.objections where id = '${objA}'`
+				)
+			).toBe(`dispute|${p2Id}`);
+			expect(
+				await psql(
+					`select status || '|' || (paragraph_id is null) from public.objections where id = '${objB}'`
+				)
+			).toBe('dismissed|true');
+
+			expect(await balanceOf(users.reporter2)).toBe(balRepA);
+			expect(await balanceOf(users.r1)).toBe(balRepB + 10);
+
+			// Idempoten: settle ulang tidak mengembalikan taruhan dua kali.
+			await psql(`select private.settle_objection('${objB}', 'dismissed', 'close_round')`);
+			expect(await balanceOf(users.r1)).toBe(balRepB + 10);
+			expect(
+				await psql(
+					`select count(*) from public.ledger where user_id = '${users.r1}' and reason = 'objection_refund' and ref_id = '${objB}'`
+				)
+			).toBe('1');
+		});
+
+		it('lock_round_ink_users memegang kunci pengusul thread (pg_locks) dan hook_resolve_objections tidak mengunci tanpa mayoritas', async () => {
+			const p1Body = bodyWith('LockTh', 'Ada kompas tembaga di laci meja.');
+			const s = await makeCollabStory([p1Body], users.author2);
+			const st = p1Body.indexOf('kompas tembaga');
+			const en = st + 'kompas tembaga'.length;
+
+			// users.proposer mengusulkan thread (bukan penulis kandidat dan bukan pelapor keberatan di ronde ini).
+			const propCard = await run(
+				users.proposer,
+				`select id from public.save_card('${s.paragraphs[0]}', ${st}, ${en})`
+			);
+			const threadId = await run(
+				users.proposer,
+				`select thread_id from public.propose_thread('${propCard}', 'Kompas tembaga')`
+			);
+			await run(users.r1, `select * from public.support_thread('${threadId}')`);
+			await run(users.r2, `select * from public.support_thread('${threadId}')`);
+
+			// author2 mengklaim thread usulan proposer, reporter2 mengajukan keberatan (0 putusan -> tanpa mayoritas).
+			await markAllRead(users.author2, s.id);
+			await run(
+				users.author2,
+				`select id from public.save_card('${s.paragraphs[0]}', ${st}, ${en})`
+			);
+			const claim = lit(JSON.stringify([{ kind: 'claim', thread_id: threadId, action: 'touch' }]));
+			const cand = await run(
+				users.author2,
+				`select public.submit_candidate('${s.round}', ${lit(bodyWith('ClaimProp', 'Kompas tembaga itu berputar ke utara.'))}, ${procSlow}, ${claim}::jsonb)`
+			);
+			const ev = lit(JSON.stringify([{ paragraph_id: s.paragraphs[0], start: 0, end: 20 }]));
+			await run(
+				users.reporter2,
+				`select public.file_objection('${cand}', 'nama_tokoh', 'Keberatan tanpa mayoritas untuk cek kunci.', ${ev}::jsonb)`
+			);
+
+			// 1. Tanpa keberatan bermayoritas, hook_resolve_objections tidak mengambil advisory lock saldo apa pun.
+			const locksWithoutMajority = await psql(`
+				begin;
+				select private.hook_resolve_objections('${s.round}') \\g /dev/null
+				select count(*)
+				from pg_locks
+				where pid = pg_backend_pid() and locktype = 'advisory' and objsubid = 1 and granted;
+				rollback;
+			`);
+			expect(locksWithoutMajority).toBe('0');
+
+			// 2. Kalau ada keberatan bermayoritas, hook_resolve_objections mengunci himpunan LENGKAP
+			// (penulis kandidat, pelapor, DAN proposer_id thread yang belum dibayar), bukan sebagian.
+			const objId = await psql(
+				`select id from public.objections where round_id = '${s.round}' limit 1`
+			);
+			const locksWithMajority = await psql(`
+				begin;
+				update public.objections set valid_count = 1 where id = '${objId}';
+				select private.hook_resolve_objections('${s.round}') \\g /dev/null
+				with held as (
+					select ((classid::bigint << 32) | objid::bigint) as k
+					from pg_locks
+					where pid = pg_backend_pid() and locktype = 'advisory' and objsubid = 1 and granted
+				)
+				select
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.author2}', 0)) || '|' ||
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.reporter2}', 0)) || '|' ||
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.proposer}', 0)) || '|' ||
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.outsider}', 0));
+				rollback;
+			`);
+			expect(locksWithMajority).toBe('true|true|true|false');
+
+			// 3. lock_round_ink_users langsung juga memegang himpunan lengkap tersebut.
+			const lockCheck = await psql(`
+				begin;
+				select private.lock_round_ink_users('${s.round}') \\g /dev/null
+				with held as (
+					select ((classid::bigint << 32) | objid::bigint) as k
+					from pg_locks
+					where pid = pg_backend_pid() and locktype = 'advisory' and objsubid = 1 and granted
+				)
+				select
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.author2}', 0)) || '|' ||
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.reporter2}', 0)) || '|' ||
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.proposer}', 0)) || '|' ||
+					exists (select 1 from held where k = hashtextextended('naratia.ink:${users.outsider}', 0));
+				rollback;
+			`);
+			expect(lockCheck).toBe('true|true|true|false');
+
+			// 3. Jika pengusul sudah pernah dibayar (proposer_rewarded_at terisi), tidak perlu dikunci lagi.
+			const lockAfterRewarded = await psql(`
+				begin;
+				update public.threads set proposer_rewarded_at = now() where id = '${threadId}';
+				select private.lock_round_ink_users('${s.round}') \\g /dev/null
+				select exists (
+					select 1
+					from pg_locks
+					where pid = pg_backend_pid()
+						and locktype = 'advisory'
+						and objsubid = 1
+						and granted
+						and ((classid::bigint << 32) | objid::bigint) = hashtextextended('naratia.ink:${users.proposer}', 0)
+				);
+				rollback;
+			`);
+			expect(lockAfterRewarded).toBe('f');
 		});
 
 		it('transaksi bersamaan: dua file_objection dan dua rule_objection serentak aman & tidak dobel bayar', async () => {
