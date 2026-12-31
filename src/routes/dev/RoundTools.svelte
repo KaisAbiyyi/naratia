@@ -23,12 +23,25 @@
 		entries: { id: number; delta: number; balanceAfter: number; reason: string; label: string }[];
 	}
 
+	interface ContinuityScenarioResult extends ScenarioResult {
+		case: 'valid' | 'invalid' | 'dispute';
+		authorBalance: number;
+	}
+
 	interface Props {
 		rounds: { storyId: string; slug: string; title: string; summary: string }[];
 		sampleChapters: SampleChapter[];
 		/** Alat hanya jalan saat masuk sebagai akun uji. */
 		ready: boolean;
-		form: { error?: string; message?: string; scenario?: ScenarioResult } | null | undefined;
+		form:
+			| {
+					error?: string;
+					message?: string;
+					scenario?: ScenarioResult;
+					continuityScenario?: ContinuityScenarioResult;
+			  }
+			| null
+			| undefined;
 	}
 
 	let { rounds, sampleChapters, ready, form }: Props = $props();
@@ -100,6 +113,87 @@
 				</thead>
 				<tbody>
 					{#each form.scenario.entries as entry (entry.id)}
+						<tr>
+							<td>{entry.label}</td>
+							<td class:pos={entry.delta > 0} class:neg={entry.delta < 0}>
+								{formatDelta(entry.delta)}
+							</td>
+							<td class="bal">{entry.balanceAfter}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</section>
+
+<h2 class="sec">Skenario Continuity Cop (WP-09)</h2>
+<section aria-label="Skenario Continuity Cop">
+	<h3>Uji 3 cek Continuity Cop di Mercusuar Pulau Garam</h3>
+	<p class="muted">
+		Setiap tombol mereset data contoh lalu menyiapkan salah satu skenario WP-09 memakai fungsi
+		database asli (tanpa mengubah skenario prototipe 105 di atas).
+	</p>
+	<form
+		method="POST"
+		action="?/skenario_keberatan&tab=ronde"
+		use:enhance={() => {
+			busy = true;
+			return async ({ update }) => {
+				await update();
+				await Promise.all([
+					invalidate('naratia:tinta'),
+					invalidate('naratia:kartu'),
+					invalidate('naratia:notif')
+				]);
+				busy = false;
+			};
+		}}
+	>
+		<Button
+			type="submit"
+			variant="primary"
+			size="sm"
+			name="kasus"
+			value="valid"
+			disabled={!ready || busy}
+		>
+			1 · Seruni vs Sekar (+25 → 120)
+		</Button>
+		<Button type="submit" size="sm" name="kasus" value="invalid" disabled={!ready || busy}>
+			2 · Keberatan tidak sah (taruhan → penulis)
+		</Button>
+		<Button type="submit" size="sm" name="kasus" value="dispute" disabled={!ready || busy}>
+			3 · Sengketa di ¶7 (siap diputus → luka)
+		</Button>
+	</form>
+
+	{#if form?.continuityScenario}
+		{@const cs = form.continuityScenario}
+		{@const ownerName = cs.case === 'invalid' ? 'lentera' : 'kamu_uji'}
+		{@const shownBal = cs.case === 'invalid' ? cs.authorBalance : cs.balance}
+		{@const targetHref =
+			cs.case === 'dispute'
+				? `${resolve('/cerita/[slug]', { slug: cs.storySlug })}#p-7`
+				: `${resolve('/cerita/[slug]', { slug: cs.storySlug })}?tab=ronde`}
+		<div class="scenario-out" aria-label="Riwayat tinta skenario Continuity Cop">
+			<p class="scenario-sum">
+				Saldo akhir <code>{ownerName}</code>: <b>{shownBal}</b>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a href={targetHref}>
+					{cs.case === 'dispute' ? 'Buka ¶7 di narasi →' : 'Lihat hasil ronde →'}
+				</a>
+			</p>
+			<table class="ledger">
+				<thead>
+					<tr>
+						<th>Keterangan</th>
+						<th>Tinta</th>
+						<th>Saldo</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each cs.entries as entry (entry.id)}
 						<tr>
 							<td>{entry.label}</td>
 							<td class:pos={entry.delta > 0} class:neg={entry.delta < 0}>

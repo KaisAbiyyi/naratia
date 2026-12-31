@@ -58,7 +58,22 @@ const MESSAGES: Record<string, string> = {
 	already_supported: 'Kamu sudah mendukung usulan thread ini.',
 	insufficient_ink:
 		'Tinta kamu tidak cukup untuk aksi ini. Drafmu tetap aman — baca paragraf baru atau beri suara untuk mengumpulkan tinta dulu.',
-	ledger_immutable: 'Riwayat tinta tidak bisa diubah.'
+	ledger_immutable: 'Riwayat tinta tidak bisa diubah.',
+	invalid_objection_reason: 'Pilih jenis masalah dari daftar.',
+	invalid_objection_text: 'Alasan keberatan harus satu kalimat sepanjang 10–200 karakter.',
+	invalid_evidence: 'Lampirkan 1 sampai 3 bukti dari kartumu atau kalimat di narasi.',
+	duplicate_evidence: 'Bukti yang sama tidak bisa dilampirkan dua kali.',
+	already_objected: 'Kamu sudah pernah mengajukan keberatan untuk kandidat ini.',
+	objection_exists:
+		'Kandidat ini sudah memiliki keberatan yang sedang diperiksa. Beri putusanmu di sana.',
+	objection_not_found: 'Keberatan tidak ditemukan.',
+	objection_closed: 'Keberatan ini sudah selesai diputus.',
+	not_candidate_author: 'Hanya penulis kandidat ini yang bisa mengirim pembelaan.',
+	already_defended: 'Pembelaan untuk keberatan ini sudah dikirim.',
+	invalid_defense_note: 'Catatan pembelaan harus 5–200 karakter (atau kosongkan).',
+	invalid_verdict: 'Pilih putusan sah atau tidak sah.',
+	own_objection: 'Pelapor tidak boleh ikut memutus keberatannya sendiri.',
+	already_ruled: 'Kamu sudah memberi putusan untuk keberatan ini.'
 };
 
 export function storyErrorMessage(dbMessage: string): string {

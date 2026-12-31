@@ -75,11 +75,21 @@
 {#if threads.open.length > 0}
 	<div class="list">
 		{#each threads.open as t (t.id)}
-			<button type="button" class="tcard" onclick={() => (selectedId = t.id)}>
+			<button
+				type="button"
+				class="tcard"
+				class:plothole={t.kind === 'plot_hole'}
+				onclick={() => (selectedId = t.id)}
+			>
 				<span class="trow">
-					<span class="tname">{t.name}</span>
+					<span class="tname">
+						{#if t.kind === 'plot_hole'}<span class="ph-tag">Plot hole</span>{/if}
+						{t.name}
+					</span>
 					{#if mode === 'collab'}
-						<span class="bonus">+{t.bonus}</span>
+						<span class="bonus">
+							+{t.kind === 'plot_hole' ? THREAD_BONUS.closePlotHole : t.bonus}
+						</span>
 					{/if}
 				</span>
 				<span class="stale">
@@ -201,12 +211,18 @@
 	{#if selected}
 		<div class="trow2">
 			{#if mode === 'collab' && selected.status === 'open'}
-				<span class="bonus big">+{selected.bonus}</span>
+				<span class="bonus big">
+					+{selected.kind === 'plot_hole' ? THREAD_BONUS.closePlotHole : selected.bonus}
+				</span>
 			{/if}
 			<span>
-				{selected.status === 'closed'
-					? `Ditutup di ¶${selected.lastParagraphIdx}`
-					: staleText(selected)}
+				{#if selected.kind === 'plot_hole' && selected.status === 'open'}
+					Luka kontinuitas · tambal di narasi untuk +{THREAD_BONUS.closePlotHole}
+				{:else if selected.status === 'closed'}
+					Ditutup di ¶{selected.lastParagraphIdx}
+				{:else}
+					{staleText(selected)}
+				{/if}
 			</span>
 		</div>
 
@@ -263,6 +279,9 @@
 					<tr><td>Basi, 5 paragraf atau lebih</td><td>+{THREAD_BONUS.touchStale}</td></tr>
 					<tr><td>Lintas bab</td><td>+{THREAD_BONUS.touchCrossChapter}</td></tr>
 					<tr><td>Menutup thread (tambahan di atasnya)</td><td>+{THREAD_BONUS.close}</td></tr>
+					<tr>
+						<td>Menambal luka kontinuitas (plot hole)</td><td>+{THREAD_BONUS.closePlotHole}</td>
+					</tr>
 					<tr>
 						<td>Pengusul, saat threadnya pertama diambil orang lain</td><td>
 							+{THREAD_BONUS.proposer}
@@ -406,6 +425,22 @@
 		background: var(--sunk);
 		box-shadow: none;
 		opacity: 0.88;
+	}
+	.tcard.plothole {
+		background: var(--benang-soft);
+	}
+	.ph-tag {
+		display: inline-block;
+		margin-right: 6px;
+		padding: 1px 7px;
+		border-radius: 999px;
+		border: 1.5px solid var(--edge);
+		background: var(--surface);
+		color: var(--benang);
+		font-size: 11px;
+		font-weight: 800;
+		text-transform: uppercase;
+		vertical-align: middle;
 	}
 	.trow {
 		display: flex;

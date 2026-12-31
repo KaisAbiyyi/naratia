@@ -214,11 +214,20 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-09',
 		title: 'Continuity Cop',
 		milestone: 'M3',
-		status: 'backlog',
+		status: 'dikerjakan',
 		checks: [
-			{ text: 'Langkah 5–6 prototipe (Seruni vs Sekar). Keberatan sah memberi +25.' },
-			{ text: 'Keberatan yang tidak sah memindahkan taruhan ke penulis.' },
-			{ text: 'Sengketa yang diputus setelah paragraf masuk narasi memunculkan luka kontinuitas.' }
+			{
+				text: 'Langkah 5–6 prototipe (Seruni vs Sekar): di /dev jalankan skenario "1 · Seruni vs Sekar (+25 → 120)" atau ajukan keberatan manual atas Kandidat B dengan bukti ¶3, putus sah, lalu tutup ronde. Keberatan sah memberi +25 dan saldo kamu_uji = 120.',
+				href: '/dev?tab=ronde'
+			},
+			{
+				text: 'Keberatan tidak sah: jalankan skenario "2 · Keberatan tidak sah" di /dev (atau ajukan keberatan atas Kandidat A, bela sebagai lentera dengan kartu tandingan, putus tidak sah sebagai ombak). Taruhan 10 pindah ke penulis kandidat.',
+				href: '/cerita/mercusuar-pulau-garam?tab=ronde'
+			},
+			{
+				text: 'Sengketa & luka kontinuitas: jalankan skenario "3 · Sengketa di ¶7", masuk sebagai lentera di /dev tab Akun uji, buka ¶7 di narasi, lalu ketuk Putus: Sah. Muncul luka kontinuitas di ¶7 dan thread plot hole (+40) di tab Threads.',
+				href: '/cerita/mercusuar-pulau-garam#p-7'
+			}
 		]
 	},
 	{

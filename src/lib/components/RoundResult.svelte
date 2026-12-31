@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { OBJECTION_VALID_PAYOUT } from '#lib/game/continuity.ts';
 	import { ECONOMY, roundWinPayout } from '#lib/game/economy.ts';
 	import { noCopy } from '#lib/reading/no-copy.ts';
 	import type { RoundTab } from '#lib/server/round.ts';
@@ -16,7 +17,8 @@
 
 	let open = $state(false);
 	const winner = $derived(last.rows.find((r) => r.winner));
-	const cleanLosers = $derived(last.rows.filter((r) => !r.winner && r.ink > 0));
+	const cleanLosers = $derived(last.rows.filter((r) => !r.winner && !r.disqualified && r.ink > 0));
+	const disqualifiedRows = $derived(last.rows.filter((r) => r.disqualified));
 	const winPay = $derived(roundWinPayout(last.preset));
 	const most = $derived(Math.max(1, ...last.rows.map((r) => r.votes)));
 </script>
@@ -38,11 +40,52 @@
 <Sheet bind:open title="Ronde {last.number} ditutup">
 	<ol>
 		<li>
+			{#if last.objections.length === 0}
+				<b>Tidak ada keberatan</b>
+				<p>Semua kandidat ikut dihitung.</p>
+			{:else}
+				<b>Keberatan diputus</b>
+				{#each last.objections as ob (ob.id)}
+					<div class="obj-res">
+						<div class="bonus-row">
+							<span>
+								<b>{ob.candidateName}</b> ({ob.reasonLabel})
+							</span>
+							{#if ob.status === 'valid'}
+								<span class="val">+{OBJECTION_VALID_PAYOUT}</span>
+							{:else if ob.status === 'invalid'}
+								<span class="val">+{ob.stake}</span>
+							{/if}
+						</div>
+						<p>
+							{ob.validCount} setuju, {ob.invalidCount} menolak ·
+							{#if ob.status === 'valid'}
+								Sah ({ob.isReporter ? 'kamu' : ob.reporter} mendapat +{OBJECTION_VALID_PAYOUT}
+								tinta{ob.resolvedPhase === 'post_round'
+									? ', luka kontinuitas di narasi'
+									: ', kandidat gugur'}).
+							{:else if ob.status === 'invalid'}
+								Tidak sah (taruhan {ob.stake} tinta pindah ke {ob.isCandidateAuthor
+									? 'kamu'
+									: ob.candidateAuthor}).
+							{:else if ob.status === 'dispute'}
+								Sengketa: ikut menempel ke ¶{last.paragraph} untuk diputus belakangan di narasi.
+							{:else}
+								Sengketa dibatalkan karena kandidat tidak masuk narasi (taruhan {ob.stake} kembali).
+							{/if}
+						</p>
+					</div>
+				{/each}
+			{/if}
+		</li>
+		<li>
 			<b>Suara dihitung</b>
 			{#each last.rows as r (r.id)}
 				<div class="bar" class:lose={!r.winner} class:out={r.disqualified}>
 					<span class="who">{r.name.replace('Kandidat ', '')} · {r.mine ? 'kamu' : r.author}</span>
-					<span class="track"><i style:width="{(r.votes / most) * 100}%"></i></span>
+					<span class="track">
+						<i style:width="{r.disqualified ? 0 : (r.votes / most) * 100}%"></i>
+					</span>
 					<b>{r.disqualified ? 'gugur' : r.votes}</b>
 				</div>
 			{/each}
@@ -83,6 +126,17 @@
 					<p>
 						{cleanLosers.map((r) => (r.mine ? 'Kamu' : r.author)).join(', ')} mendapat +{ECONOMY.candidateCleanLossRefund}
 						tinta kembali karena kalah tanpa keberatan sah.
+						{#if disqualifiedRows.length > 0}
+							Penulis kandidat yang gugur tidak mendapat pengembalian.
+						{/if}
+					</p>
+				</li>
+			{:else if disqualifiedRows.length > 0}
+				<li>
+					<b>Kandidat gugur tanpa pengembalian</b>
+					<p>
+						{disqualifiedRows.map((r) => (r.mine ? 'Kamu' : r.author)).join(', ')} tidak mendapat pengembalian
+						{ECONOMY.candidateCleanLossRefund} tinta karena keberatan sah.
 					</p>
 				</li>
 			{/if}
@@ -96,11 +150,12 @@
 
 	<h3 class="sec">Semua kandidat</h3>
 	{#each last.rows as r (r.id)}
-		<article class:won={r.winner}>
+		<article class:won={r.winner} class:disq={r.disqualified}>
 			<header>
 				<b>{r.name}</b>
 				<span class="muted">ditulis {r.mine ? 'kamu' : r.author}</span>
 				{#if r.winner}<Pill tone="warn">Menang</Pill>{/if}
+				{#if r.disqualified}<Pill tone="default">Gugur</Pill>{/if}
 			</header>
 			<p class="text" {@attach noCopy}>{r.body}</p>
 		</article>
@@ -146,6 +201,16 @@
 		font-size: 13px;
 		color: var(--muted);
 	}
+	.obj-res {
+		margin-top: 6px;
+		padding-top: 6px;
+		border-top: 1px dashed var(--line);
+	}
+	.obj-res:first-of-type {
+		margin-top: 4px;
+		padding-top: 0;
+		border-top: 0;
+	}
 	.bonus-row {
 		display: flex;
 		justify-content: space-between;
@@ -188,6 +253,7 @@
 	}
 	.out {
 		color: var(--muted);
+		text-decoration: line-through;
 	}
 	article {
 		display: flex;
@@ -199,6 +265,10 @@
 	}
 	.won {
 		background: var(--ok-soft);
+	}
+	.disq {
+		opacity: 0.7;
+		border-style: dashed;
 	}
 	header {
 		display: flex;

@@ -6,8 +6,10 @@ import { ECONOMY, formatDelta, roundWinPayout, wibDayString } from './economy';
 const dir = join(process.cwd(), 'supabase', 'migrations');
 const inkFile = readdirSync(dir).find((f) => f.endsWith('_ink_ledger.sql'))!;
 const threadFile = readdirSync(dir).find((f) => f.endsWith('_threads.sql'))!;
+const copFile = readdirSync(dir).find((f) => f.endsWith('_continuity_cop.sql'))!;
 const inkSql = readFileSync(join(dir, inkFile), 'utf8');
 const threadSql = readFileSync(join(dir, threadFile), 'utf8');
+const copSql = readFileSync(join(dir, copFile), 'utf8');
 
 const sqlDefault = (source: string, column: string) => {
 	const m = new RegExp(
@@ -45,6 +47,9 @@ describe('angka ekonomi TS sama persis dengan migrasi SQL', () => {
 		);
 		expect(sqlDefault(threadSql, 'bonus_close')).toBe(ECONOMY.threadCloseBonus);
 		expect(sqlDefault(threadSql, 'bonus_proposer')).toBe(ECONOMY.threadProposerReward);
+		expect(sqlDefault(copSql, 'objection_stake')).toBe(ECONOMY.objectionStake);
+		expect(sqlDefault(copSql, 'objection_valid_reward')).toBe(ECONOMY.objectionValidReward);
+		expect(sqlDefault(copSql, 'plot_hole_close_bonus')).toBe(ECONOMY.plotHoleCloseBonus);
 	});
 });
 

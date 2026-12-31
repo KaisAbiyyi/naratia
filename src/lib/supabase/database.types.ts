@@ -138,6 +138,124 @@ export type Database = {
 				Update: never;
 				Relationships: Rel[];
 			};
+			objection_evidences: {
+				Row: {
+					created_at: string;
+					end_offset: number;
+					id: string;
+					objection_id: string;
+					paragraph_id: string;
+					paragraph_idx: number;
+					side: string;
+					snapshot: string;
+					start_offset: number;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: [
+					{
+						foreignKeyName: 'objection_evidences_objection_id_objections_id_fk';
+						columns: ['objection_id'];
+						isOneToOne: false;
+						referencedRelation: 'objections';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'objection_evidences_paragraph_id_paragraphs_id_fk';
+						columns: ['paragraph_id'];
+						isOneToOne: false;
+						referencedRelation: 'paragraphs';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			objection_rulings: {
+				Row: {
+					created_at: string;
+					objection_id: string;
+					user_id: string;
+					verdict: string;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: [
+					{
+						foreignKeyName: 'objection_rulings_objection_id_objections_id_fk';
+						columns: ['objection_id'];
+						isOneToOne: false;
+						referencedRelation: 'objections';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			objections: {
+				Row: {
+					candidate_id: string;
+					created_at: string;
+					defended_at: string | null;
+					defense_note: string | null;
+					id: string;
+					invalid_count: number;
+					paragraph_id: string | null;
+					reason_key: string;
+					reason_text: string;
+					reporter_id: string;
+					resolved_at: string | null;
+					resolved_phase: string | null;
+					round_id: string;
+					stake: number;
+					status: string;
+					story_id: string;
+					valid_count: number;
+					wound_thread_id: string | null;
+				};
+				Insert: never;
+				Update: never;
+				Relationships: [
+					{
+						foreignKeyName: 'objections_candidate_id_candidates_id_fk';
+						columns: ['candidate_id'];
+						isOneToOne: false;
+						referencedRelation: 'candidates';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'objections_paragraph_id_paragraphs_id_fk';
+						columns: ['paragraph_id'];
+						isOneToOne: false;
+						referencedRelation: 'paragraphs';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'objections_reporter_id_profiles_id_fk';
+						columns: ['reporter_id'];
+						isOneToOne: false;
+						referencedRelation: 'profiles';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'objections_round_id_rounds_id_fk';
+						columns: ['round_id'];
+						isOneToOne: false;
+						referencedRelation: 'rounds';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'objections_story_id_stories_id_fk';
+						columns: ['story_id'];
+						isOneToOne: false;
+						referencedRelation: 'stories';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'objections_wound_thread_id_threads_id_fk';
+						columns: ['wound_thread_id'];
+						isOneToOne: false;
+						referencedRelation: 'threads';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 			paragraphs: {
 				Row: {
 					author_id: string;
@@ -477,14 +595,28 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			defend_objection: {
+				Args: { p_evidences: Json; p_note?: string | null; p_objection_id: string };
+				Returns: undefined;
+			};
 			delete_card: { Args: { p_card_id: string }; Returns: boolean };
 			dev_add_test_candidate: { Args: { p_story_id: string }; Returns: string };
 			dev_advance_time: { Args: { p_story_id: string }; Returns: string };
 			dev_close_chapter_vote: { Args: { p_story_id: string }; Returns: string };
 			dev_close_round: { Args: { p_story_id: string }; Returns: string };
 			dev_reset_sample: { Args: never; Returns: undefined };
+			dev_run_continuity_scenario: { Args: { p_case: string }; Returns: Json };
 			dev_run_prototype_scenario: { Args: never; Returns: Json };
 			dev_set_chapter_size: { Args: { p_size: number; p_story_id: string }; Returns: number };
+			file_objection: {
+				Args: {
+					p_candidate_id: string;
+					p_evidences: Json;
+					p_reason_key: string;
+					p_reason_text: string;
+				};
+				Returns: string;
+			};
 			get_round_results: {
 				Args: { p_round_id: string };
 				Returns: {
@@ -518,6 +650,15 @@ export type Database = {
 				Returns: { read_count: number; remaining: number; total_count: number }[];
 			};
 			record_reads: { Args: { p_reads: Json }; Returns: string[] };
+			rule_objection: {
+				Args: { p_objection_id: string; p_verdict: string };
+				Returns: {
+					invalid_count: number;
+					status: string;
+					valid_count: number;
+					wound_thread_id: string | null;
+				}[];
+			};
 			save_card: {
 				Args: { p_end: number; p_paragraph_id: string; p_start: number };
 				Returns: {

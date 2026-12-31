@@ -85,6 +85,13 @@
 			"when": 1798625210618,
 			"tag": "20261230100650_ink_ledger",
 			"breakpoints": true
+		},
+		{
+			"idx": 12,
+			"version": "7",
+			"when": 1798677415726,
+			"tag": "20261231003655_continuity_cop",
+			"breakpoints": true
 		}
 	]
 }

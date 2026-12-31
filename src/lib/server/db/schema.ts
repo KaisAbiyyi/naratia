@@ -533,7 +533,14 @@ export const threadBonuses = pgTable(
 			.notNull()
 			.references(() => profiles.id, { onDelete: 'cascade' }),
 		kind: text('kind', {
-			enum: ['touch_normal', 'touch_stale', 'touch_cross_chapter', 'close', 'proposer_reward']
+			enum: [
+				'touch_normal',
+				'touch_stale',
+				'touch_cross_chapter',
+				'close',
+				'close_plot_hole',
+				'proposer_reward'
+			]
 		}).notNull(),
 		amount: integer('amount').notNull(),
 		staleCount: integer('stale_count').notNull().default(0),
@@ -549,7 +556,7 @@ export const threadBonuses = pgTable(
 		index('thread_bonuses_recipient_idx').on(t.recipientId, t.createdAt.desc()),
 		check(
 			'thread_bonuses_kind_check',
-			sql`${t.kind} in ('touch_normal', 'touch_stale', 'touch_cross_chapter', 'close', 'proposer_reward')`
+			sql`${t.kind} in ('touch_normal', 'touch_stale', 'touch_cross_chapter', 'close', 'close_plot_hole', 'proposer_reward')`
 		),
 		check('thread_bonuses_amount_check', sql`${t.amount} > 0`),
 		check('thread_bonuses_status_check', sql`${t.status} in ('pending', 'paid')`),
@@ -598,8 +605,13 @@ export const ledger = pgTable(
 				'thread_touch_stale',
 				'thread_touch_cross_chapter',
 				'thread_close',
+				'thread_close_plot_hole',
 				'thread_proposer_reward',
-				'story_create'
+				'story_create',
+				'objection_stake',
+				'objection_valid',
+				'objection_invalid_award',
+				'objection_refund'
 			)`
 		),
 		readableByOwner('ledger')
@@ -625,5 +637,152 @@ export const dailyProgress = pgTable(
 		primaryKey({ name: 'daily_progress_pkey', columns: [t.userId, t.day] }),
 		check('daily_progress_read_vote_nonneg', sql`${t.readVoteTinta} >= 0`),
 		readableByOwner('daily_progress')
+	]
+).enableRLS();
+
+// --- WP-09 · Continuity Cop --------------------------------------------------
+// Tidak ada kolom author_id kandidat pada objections / objection_evidences sehingga
+// anonimitas penulis kandidat selama ronde berjalan tidak pernah bocor.
+// Putusan per pengguna (objection_rulings) bersifat privat (select_own); hitungan
+// agregat valid_count / invalid_count disimpan langsung di objections (O(1)).
+
+export const objections = pgTable(
+	'objections',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		storyId: uuid('story_id')
+			.notNull()
+			.references(() => stories.id, { onDelete: 'cascade' }),
+		roundId: uuid('round_id')
+			.notNull()
+			.references(() => rounds.id, { onDelete: 'cascade' }),
+		candidateId: uuid('candidate_id')
+			.notNull()
+			.references(() => candidates.id, { onDelete: 'cascade' }),
+		/** Diisi bila kandidat bersengketa menang ronde dan masuk ke narasi. */
+		paragraphId: uuid('paragraph_id').references(() => paragraphs.id, { onDelete: 'cascade' }),
+		reporterId: uuid('reporter_id')
+			.notNull()
+			.references(() => profiles.id),
+		reasonKey: text('reason_key', {
+			enum: [
+				'nama_tokoh',
+				'waktu_tidak_cocok',
+				'tokoh_dua_tempat',
+				'langgar_constraint',
+				'klaim_thread_palsu',
+				'kontinuitas_lain'
+			]
+		}).notNull(),
+		reasonText: text('reason_text').notNull(),
+		stake: integer('stake').notNull().default(10),
+		status: text('status', { enum: ['open', 'valid', 'invalid', 'dispute', 'dismissed'] })
+			.notNull()
+			.default('open'),
+		validCount: integer('valid_count').notNull().default(0),
+		invalidCount: integer('invalid_count').notNull().default(0),
+		/** Catatan pembelaan opsional penulis kandidat. Tanpa user_id agar anonimitas terjaga. */
+		defenseNote: text('defense_note'),
+		defendedAt: timestamp('defended_at', { withTimezone: true }),
+		resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+		resolvedPhase: text('resolved_phase', { enum: ['in_round', 'close_round', 'post_round'] }),
+		woundThreadId: uuid('wound_thread_id').references(() => threads.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('objections_one_open_per_candidate')
+			.on(t.candidateId)
+			.where(sql`${t.status} = 'open'`),
+		uniqueIndex('objections_candidate_reporter_key').on(t.candidateId, t.reporterId),
+		index('objections_round_idx').on(t.roundId, t.createdAt),
+		index('objections_paragraph_idx')
+			.on(t.paragraphId, t.createdAt)
+			.where(sql`${t.paragraphId} is not null`),
+		index('objections_story_status_idx').on(t.storyId, t.status, t.createdAt),
+		index('objections_reporter_idx').on(t.reporterId, t.createdAt.desc()),
+		check(
+			'objections_reason_key_check',
+			sql`${t.reasonKey} in ('nama_tokoh', 'waktu_tidak_cocok', 'tokoh_dua_tempat', 'langgar_constraint', 'klaim_thread_palsu', 'kontinuitas_lain')`
+		),
+		check('objections_reason_text_length', sql`char_length(${t.reasonText}) between 10 and 200`),
+		check('objections_stake_check', sql`${t.stake} > 0`),
+		check(
+			'objections_status_check',
+			sql`${t.status} in ('open', 'valid', 'invalid', 'dispute', 'dismissed')`
+		),
+		check('objections_valid_count_check', sql`${t.validCount} >= 0`),
+		check('objections_invalid_count_check', sql`${t.invalidCount} >= 0`),
+		check(
+			'objections_defense_note_length',
+			sql`${t.defenseNote} is null or char_length(${t.defenseNote}) between 5 and 200`
+		),
+		check(
+			'objections_resolved_phase_check',
+			sql`${t.resolvedPhase} is null or ${t.resolvedPhase} in ('in_round', 'close_round', 'post_round')`
+		),
+		readableByAll('objections')
+	]
+).enableRLS();
+
+export const objectionEvidences = pgTable(
+	'objection_evidences',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		objectionId: uuid('objection_id')
+			.notNull()
+			.references(() => objections.id, { onDelete: 'cascade' }),
+		/** reporter = bukti keberatan; defense = kartu tandingan penulis kandidat. */
+		side: text('side', { enum: ['reporter', 'defense'] }).notNull(),
+		paragraphId: uuid('paragraph_id')
+			.notNull()
+			.references(() => paragraphs.id, { onDelete: 'cascade' }),
+		paragraphIdx: integer('paragraph_idx').notNull(),
+		startOffset: integer('start_offset').notNull(),
+		endOffset: integer('end_offset').notNull(),
+		/** Snapshot selalu dipotong server dari paragraphs.body. */
+		snapshot: text('snapshot').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('objection_evidences_unique_span').on(
+			t.objectionId,
+			t.side,
+			t.paragraphId,
+			t.startOffset,
+			t.endOffset
+		),
+		index('objection_evidences_objection_idx').on(t.objectionId, t.side, t.createdAt),
+		index('objection_evidences_paragraph_idx').on(t.paragraphId),
+		check('objection_evidences_side_check', sql`${t.side} in ('reporter', 'defense')`),
+		check('objection_evidences_para_idx_check', sql`${t.paragraphIdx} >= 1`),
+		check(
+			'objection_evidences_offsets_check',
+			sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`
+		),
+		check(
+			'objection_evidences_snapshot_length',
+			sql`char_length(${t.snapshot}) between 1 and 1000`
+		),
+		readableByAll('objection_evidences')
+	]
+).enableRLS();
+
+export const objectionRulings = pgTable(
+	'objection_rulings',
+	{
+		objectionId: uuid('objection_id')
+			.notNull()
+			.references(() => objections.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => profiles.id, { onDelete: 'cascade' }),
+		verdict: text('verdict', { enum: ['valid', 'invalid'] }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		primaryKey({ name: 'objection_rulings_pkey', columns: [t.objectionId, t.userId] }),
+		index('objection_rulings_user_idx').on(t.userId, t.objectionId),
+		check('objection_rulings_verdict_check', sql`${t.verdict} in ('valid', 'invalid')`),
+		readableByOwner('objection_rulings')
 	]
 ).enableRLS();

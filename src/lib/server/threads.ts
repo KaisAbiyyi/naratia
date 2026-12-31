@@ -15,6 +15,7 @@ const MAX_CARD_OPTIONS = 100;
 export interface BoardThread {
 	id: string;
 	name: string;
+	kind: 'normal' | 'plot_hole';
 	status: 'open' | 'closed';
 	source: 'author' | 'reader';
 	openedBy: string;
@@ -57,6 +58,7 @@ export interface StoryCardOption {
 export interface WritableThread {
 	id: string;
 	name: string;
+	kind: 'normal' | 'plot_hole';
 	openedParagraphIdx: number;
 	lastParagraphIdx: number;
 	lastChapterNumber: number;
@@ -82,7 +84,7 @@ export async function loadThreadsTab(
 		supabase
 			.from('threads')
 			.select(
-				'id, name, status, source, opened_paragraph_id, opened_paragraph_idx, opened_chapter_number, origin_start, origin_end, origin_quote, last_paragraph_idx, last_chapter_number, support_count, opened_user:profiles!threads_opened_by_profiles_id_fk(username), proposer_user:profiles!threads_proposer_id_profiles_id_fk(username), closed_user:profiles!threads_closed_by_profiles_id_fk(username)'
+				'id, name, kind, status, source, opened_paragraph_id, opened_paragraph_idx, opened_chapter_number, origin_start, origin_end, origin_quote, last_paragraph_idx, last_chapter_number, support_count, opened_user:profiles!threads_opened_by_profiles_id_fk(username), proposer_user:profiles!threads_proposer_id_profiles_id_fk(username), closed_user:profiles!threads_closed_by_profiles_id_fk(username)'
 			)
 			.eq('story_id', story.id)
 			.in('status', ['open', 'proposed', 'closed'])
@@ -156,6 +158,7 @@ export async function loadThreadsTab(
 		const item: BoardThread = {
 			id: row.id,
 			name: row.name,
+			kind: row.kind === 'plot_hole' ? 'plot_hole' : 'normal',
 			status: row.status === 'closed' ? 'closed' : 'open',
 			source: row.source === 'reader' ? 'reader' : 'author',
 			openedBy: row.opened_user?.username ?? 'penulis',
@@ -217,7 +220,7 @@ export async function loadWritableThreads(
 		supabase
 			.from('threads')
 			.select(
-				'id, name, opened_paragraph_id, opened_paragraph_idx, origin_start, origin_end, last_paragraph_idx, last_chapter_number, support_count'
+				'id, name, kind, opened_paragraph_id, opened_paragraph_idx, origin_start, origin_end, last_paragraph_idx, last_chapter_number, support_count'
 			)
 			.eq('story_id', storyId)
 			.eq('status', 'open')
@@ -246,6 +249,7 @@ export async function loadWritableThreads(
 		return {
 			id: t.id,
 			name: t.name,
+			kind: t.kind === 'plot_hole' ? ('plot_hole' as const) : ('normal' as const),
 			openedParagraphIdx: t.opened_paragraph_idx,
 			lastParagraphIdx: t.last_paragraph_idx,
 			lastChapterNumber: t.last_chapter_number,

@@ -3,6 +3,7 @@ import { resolve } from '$app/paths';
 import { formText } from '#lib/auth/validate.ts';
 import { parseProcess } from '#lib/editor/paragraph.ts';
 import { constraintLabel } from '#lib/game/constraints.ts';
+import { objectionReasonLabel } from '#lib/game/continuity.ts';
 import { timeLeft } from '#lib/round/round.ts';
 import { loadGate } from '#lib/server/reading.ts';
 import { canAppend, loadStory, openRound, type StoryData } from '#lib/server/story.ts';
@@ -34,14 +35,34 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const story = await loadStory(locals.supabase, params.slug);
 	const round = writableRound(story);
 	if (!round && !canAppend(story, locals.viewer.id)) redirect(303, back);
+	let revising: { previousBody: string; reasonLabel: string; reasonText: string } | null = null;
 	if (round) {
-		// Satu kandidat per ronde: yang sudah mengirim kembali ke tab Ronde.
-		// Gerbang membaca: yang belum selesai membaca juga kembali, tombolnya terkunci di sana.
+		// Satu kandidat aktif per ronde; kandidat yang gugur (WP-09) boleh direvisi & dikirim ulang.
+		// Gerbang membaca: yang belum selesai membaca kembali ke tab Ronde.
 		const [{ data: mine }, gate] = await Promise.all([
 			locals.supabase!.rpc('my_candidate_ids', { p_round_id: round.id }),
 			loadGate(locals.supabase!, story.id)
 		]);
-		if (mine?.length || gate?.remaining) redirect(303, `${back}?tab=ronde`);
+		if (gate?.remaining) redirect(303, `${back}?tab=ronde`);
+		if (mine?.length) {
+			const { data: myCands } = await locals
+				.supabase!.from('candidates')
+				.select('id, body, status, objections(reason_key, reason_text, status)')
+				.in('id', mine)
+				.order('created_at', { ascending: false });
+			if ((myCands ?? []).some((c) => c.status === 'active')) {
+				redirect(303, `${back}?tab=ronde`);
+			}
+			const disq = (myCands ?? []).find((c) => c.status === 'disqualified');
+			if (disq) {
+				const validObj = (disq.objections ?? []).find((o) => o.status === 'valid');
+				revising = {
+					previousBody: disq.body,
+					reasonLabel: validObj ? objectionReasonLabel(validObj.reason_key) : 'Keberatan sah',
+					reasonText: validObj?.reason_text ?? 'Kandidat sebelumnya didiskualifikasi.'
+				};
+			}
+		}
 	}
 
 	const currentChapter = story.chapters[0]?.number ?? 1;
@@ -71,6 +92,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			holder: round.holder?.username ?? null
 		},
 		threads: writableThreads,
+		revising,
 		next: story.paragraph_count + 1,
 		// Ujung paragraf sebelumnya sebagai pengingat.
 		previous: last ? [...last.body].slice(-240).join('') : null

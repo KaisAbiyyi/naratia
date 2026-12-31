@@ -156,7 +156,12 @@ export function cardMatchesOrigin(
 }
 
 export type ThreadBonusKind =
-	'touch_normal' | 'touch_stale' | 'touch_cross_chapter' | 'close' | 'proposer_reward';
+	| 'touch_normal'
+	| 'touch_stale'
+	| 'touch_cross_chapter'
+	| 'close'
+	| 'close_plot_hole'
+	| 'proposer_reward';
 
 export function threadBonusTitle(kind: string, threadName: string): string {
 	switch (kind) {
@@ -168,6 +173,8 @@ export function threadBonusTitle(kind: string, threadName: string): string {
 			return `Thread disentuh: ${threadName}`;
 		case 'close':
 			return `Menutup thread: ${threadName}`;
+		case 'close_plot_hole':
+			return `Luka kontinuitas ditambal: ${threadName}`;
 		case 'proposer_reward':
 			return `Usulan thread diambil: ${threadName}`;
 		default:

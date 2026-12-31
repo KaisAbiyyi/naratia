@@ -37,7 +37,8 @@ const DEV_ERROR: Record<string, string> = {
 	round_closed: 'Waktu ronde ini sudah habis.',
 	no_test_account_left: 'Semua akun uji sudah punya kandidat di ronde ini.',
 	invalid_chapter_size: 'Ukuran bab hanya bisa 5 atau 20.',
-	chapter_vote_not_found: 'Tidak ada voting bab yang sedang berjalan di cerita ini.'
+	chapter_vote_not_found: 'Tidak ada voting bab yang sedang berjalan di cerita ini.',
+	invalid_scenario: 'Skenario Continuity Cop tidak dikenal.'
 };
 
 const ROUND_TOOLS = {
@@ -211,6 +212,44 @@ export const actions: Actions = {
 		return {
 			message: `Skenario prototipe selesai. Saldo akhir kamu_uji: ${scenario.balance} tinta.`,
 			scenario
+		};
+	},
+
+	skenario_keberatan: async ({ request, locals }) => {
+		assertDevPanel();
+		if (!locals.supabase) return fail(503, { error: 'Server belum terhubung ke database.' });
+		if (!locals.viewer?.isTestAccount) {
+			return fail(403, { error: 'Masuk dulu sebagai akun uji untuk menjalankan skenario.' });
+		}
+		const form = await request.formData();
+		const kasus = formText(form, 'kasus');
+		if (kasus !== 'valid' && kasus !== 'invalid' && kasus !== 'dispute') {
+			return fail(400, { error: DEV_ERROR.invalid_scenario });
+		}
+		const { data, error: rpcError } = await locals.supabase.rpc('dev_run_continuity_scenario', {
+			p_case: kasus
+		});
+		if (rpcError) {
+			return fail(400, {
+				error: DEV_ERROR[rpcError.message] ?? 'Skenario Continuity Cop belum bisa dijalankan.'
+			});
+		}
+		const scenario = data as {
+			case: 'valid' | 'invalid' | 'dispute';
+			storySlug: string;
+			balance: number;
+			authorBalance: number;
+			entries: { id: number; delta: number; balanceAfter: number; reason: string; label: string }[];
+		};
+		const message =
+			scenario.case === 'valid'
+				? `Skenario 1 (Seruni vs Sekar) selesai. Keberatan sah +25; saldo kamu_uji: ${scenario.balance} tinta.`
+				: scenario.case === 'invalid'
+					? `Skenario 2 (keberatan tidak sah) selesai. Taruhan 10 pindah ke lentera (saldo lentera: ${scenario.authorBalance}).`
+					: 'Skenario 3 (sengketa di ¶7) siap. Masuk sebagai lentera lalu buka ¶7 untuk memutus sah dan melihat luka kontinuitas.';
+		return {
+			message,
+			continuityScenario: scenario
 		};
 	}
 };
