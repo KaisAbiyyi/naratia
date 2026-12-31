@@ -245,10 +245,7 @@
 				1 · {mode === 'file' ? 'Tarik bukti dari narasi' : 'Pilih kartu tandingan'}
 				({selected.length}/{OBJECTION_MAX_EVIDENCES})
 			</p>
-			<p class="hint">
-				Pilih dari kartu kutipanmu atau ketuk kalimat langsung di paragraf cerita (server memotong
-				kutipannya otomatis).
-			</p>
+			<p class="hint">Pilih dari kartu kutipanmu atau ketuk kalimat langsung di paragraf cerita.</p>
 
 			{#if selected.length > 0}
 				<ul class="picked-list" aria-label="Bukti terpilih">

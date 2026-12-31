@@ -174,7 +174,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-07',
 		title: 'Threads',
 		milestone: 'M2',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Masuk sebagai kamu_uji lalu Reset data contoh di /dev. Buka Mercusuar Pulau Garam: frasa thread menyala pink, dan saat dikutip (kuning) tumpukannya tetap terbaca.',
@@ -194,7 +194,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-08',
 		title: 'Tinta & ledger',
 		milestone: 'M3',
-		status: 'review',
+		status: 'selesai',
 		checks: [
 			{
 				text: 'Di /dev tab Ronde, klik "Jalankan skenario prototipe". Cek urutan riwayat dan saldo akhir kamu_uji = 105 (50 +12 baca +3 suara −10 kirim +5 sprint +30 menang +15 thread basi).',
@@ -214,7 +214,7 @@ export const WP_MAP: readonly WorkPackage[] = [
 		id: 'WP-09',
 		title: 'Continuity Cop',
 		milestone: 'M3',
-		status: 'dikerjakan',
+		status: 'review',
 		checks: [
 			{
 				text: 'Langkah 5–6 prototipe (Seruni vs Sekar): di /dev jalankan skenario "1 · Seruni vs Sekar (+25 → 120)" atau ajukan keberatan manual atas Kandidat B dengan bukti ¶3, putus sah, lalu tutup ronde. Keberatan sah memberi +25 dan saldo kamu_uji = 120.',
